@@ -63,6 +63,7 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
           {t('new_connection_action')}
         </Button>
       </div>
+      <div class="dither-band shrink-0" aria-hidden="true" />
 
       {searchable && (
         <div class="shrink-0 border-b border-border-light px-3 py-2">
@@ -126,10 +127,11 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
           <p class="m-0 px-3 py-8 text-center text-2xs text-text-muted">{t('search_empty')}</p>
         ) : (
           <div class="flex flex-col gap-1.5">
-            {visible.map((tunnel) => (
+            {visible.map((tunnel, index) => (
               <TunnelRow
                 key={tunnel.id}
                 tunnel={tunnel}
+                index={index}
                 selected={tunnel.id === selectedId}
                 installProgress={installProgress.value[tunnel.provider] ?? null}
                 onSelect={onSelect}

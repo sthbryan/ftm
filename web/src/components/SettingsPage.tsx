@@ -175,7 +175,7 @@ export function SettingsPage() {
           </div>
         ) : (
           <div class="flex flex-col gap-3">
-            <section class="sph-card">
+            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 0 }}>
               <header class="px-5 pt-4 pb-2">
                 <h2 class="m-0 text-sm font-semibold text-text">{t('preferences_section')}</h2>
               </header>
@@ -239,7 +239,7 @@ export function SettingsPage() {
               </div>
             </section>
 
-            <section class="sph-card">
+            <section class="sph-card dither-overlay ftm-rise" style={{ ['--i' as string]: 1, ['--dither-o' as string]: 0.1 }}>
               <header class="px-5 pt-4 pb-2">
                 <h2 class="m-0 text-sm font-semibold text-text">{t('appearance_section')}</h2>
               </header>
@@ -248,7 +248,7 @@ export function SettingsPage() {
               </div>
             </section>
 
-            <section class="sph-card">
+            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 2 }}>
               <header class="px-5 pt-4 pb-2">
                 <h2 class="m-0 text-sm font-semibold text-text">{t('danger_section')}</h2>
               </header>

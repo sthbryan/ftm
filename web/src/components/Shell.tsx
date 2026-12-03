@@ -62,7 +62,9 @@ export function Shell({ children }: { children: ComponentChildren }) {
         ]}
         header={
           <div class="flex items-center gap-2.5 px-1">
-            <Mark class="size-8 shrink-0" />
+            <span class="dither-overlay relative inline-flex shrink-0" style={{ ['--dither-o' as string]: 0.25 }}>
+              <Mark class="size-8 shrink-0" />
+            </span>
             <div class="min-w-0">
               <p class="m-0 truncate text-sm leading-tight font-semibold text-text">
                 {t('app_name')}
@@ -105,6 +107,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
           </button>
         </header>
 
+        <div class="dither-band shrink-0" aria-hidden="true" />
         <main class="min-h-0 flex-1 overflow-hidden p-3">{children}</main>
       </div>
 

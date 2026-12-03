@@ -28,7 +28,8 @@ export function ThemeGrid() {
             <button
               key={option.id}
               type="button"
-              class="flex cursor-pointer items-center gap-3 rounded-[var(--sph-radius-sm)] border px-2.5 py-2 text-start transition-colors"
+              class="theme-pick relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-[var(--sph-radius-sm)] border px-2.5 py-2 text-start transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]"
+              data-selected={selected ? 'true' : undefined}
               style={{
                 borderColor: selected ? 'var(--sph-accent)' : 'var(--sph-border)',
                 backgroundColor: selected ? 'var(--sph-accent-soft)' : 'transparent',

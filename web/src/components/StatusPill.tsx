@@ -50,13 +50,16 @@ export function StatusMarkDot({
   percent?: number | null;
 }) {
   const mark = statusMark(state);
+  const live = state === 'online';
   return (
-    <StatusMark
-      state={mark}
-      label={label}
-      size={size}
-      value={percent ?? undefined}
-    />
+    <span class={live ? 'dither-live' : undefined}>
+      <StatusMark
+        state={mark}
+        label={label}
+        size={size}
+        value={percent ?? undefined}
+      />
+    </span>
   );
 }
 
