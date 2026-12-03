@@ -36,8 +36,15 @@ export function QrDialog({
         </Button>
       }
     >
-      <div class="flex justify-center">
-        <QrImage value={url} size={220} class="rounded-[var(--sph-radius-sm)]" />
+      <div class="flex justify-center py-1">
+        <div class="qr-frame">
+          <QrImage value={url} size={220} />
+          <span class="qr-corner qr-corner--tl" />
+          <span class="qr-corner qr-corner--tr" />
+          <span class="qr-corner qr-corner--bl" />
+          <span class="qr-corner qr-corner--br" />
+          <span class="qr-beam" />
+        </div>
       </div>
     </Dialog>
   );

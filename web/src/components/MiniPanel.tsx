@@ -60,7 +60,6 @@ export function MiniPanel() {
 
   return (
     <div class="flex h-dvh min-h-0 flex-col gap-2.5 bg-bg p-3 text-text">
-      <div class="dither-band absolute top-0 right-0 left-0" aria-hidden="true" />
       {!tunnel ? (
         <div class="flex h-full flex-col items-center justify-center gap-2 text-center text-text-muted">
           <Plugs size={22} />
@@ -130,13 +129,18 @@ export function MiniPanel() {
           <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5">
             {tunnel.publicUrl ? (
               <>
-                <div class="dither-scan max-h-full min-h-0 rounded-[var(--sph-radius-sm)]">
+                <div class="qr-frame max-h-full min-h-0">
                   <QrImage
                     value={tunnel.publicUrl}
                     size={176}
                     alt={t('qr_for_phones')}
                     class="max-h-full min-h-0 w-auto max-w-full object-contain"
                   />
+                  <span class="qr-corner qr-corner--tl" />
+                  <span class="qr-corner qr-corner--tr" />
+                  <span class="qr-corner qr-corner--bl" />
+                  <span class="qr-corner qr-corner--br" />
+                  <span class="qr-beam" />
                 </div>
                 <p class="m-0 shrink-0 text-center text-2xs text-text-muted">
                   {t('overview_share')}
