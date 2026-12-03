@@ -19,13 +19,14 @@ import { StatusBadge, StatusMarkDot } from './StatusPill';
 interface TunnelRowProps {
   tunnel: Tunnel;
   selected: boolean;
+  index?: number;
   installProgress: { percent: number; step: string } | null;
   onSelect: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (tunnel: Tunnel) => void;
 }
 
-export function TunnelRow({ tunnel, selected, installProgress, onSelect }: TunnelRowProps) {
+export function TunnelRow({ tunnel, selected, index = 0, installProgress, onSelect }: TunnelRowProps) {
   useEffect(() => useClock(), []);
 
   const [copied, setCopied] = useState(false);
@@ -75,8 +76,13 @@ export function TunnelRow({ tunnel, selected, installProgress, onSelect }: Tunne
   }
 
   return (
-    <article class="sph-card" data-selected={selected ? 'true' : undefined}>
-      <div class="flex items-start gap-2 p-3">
+    <article
+      class={`sph-card tunnel-card ftm-rise ftm-lift ${running ? 'is-live dither-overlay dither-anim' : ''}`}
+      style={{ ['--i' as string]: index, ['--dither-o' as string]: running ? 0.12 : undefined }}
+      data-selected={selected ? 'true' : undefined}
+    >
+      {running && <div class="dither-band absolute top-0 right-0 left-0" aria-hidden="true" />}
+      <div class="relative z-[1] flex items-start gap-2 p-3">
         <button
           type="button"
           aria-pressed={selected}
@@ -145,10 +151,12 @@ export function TunnelRow({ tunnel, selected, installProgress, onSelect }: Tunne
 
       {tunnel.state === 'installing' && installProgress && (
         <div class="px-3 pb-2.5">
-          <div class="h-1 w-full overflow-hidden rounded-full bg-border-light">
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-border-light">
             <div
-              class="h-full rounded-full bg-status-installing transition-[width] duration-300"
-              style={{ width: `${percent ?? 0}%` }}
+              class="dither-bar h-full w-full origin-left rounded-full bg-status-installing transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+              style={{
+                transform: `scaleX(${Math.min(1, Math.max(0, (percent ?? 0) / 100))})`,
+              }}
             />
           </div>
           <div class="mt-1 truncate text-2xs text-text-muted">{installProgress.step}</div>
@@ -158,7 +166,7 @@ export function TunnelRow({ tunnel, selected, installProgress, onSelect }: Tunne
       {tunnel.publicUrl && (
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center gap-2 border-t border-border-light px-3 py-1.5 text-start transition-colors hover:bg-hover"
+          class="flex w-full cursor-pointer items-center gap-2 border-t border-border-light px-3 py-1.5 text-start transition-[background-color,transform] duration-150 active:scale-[0.97] hover:bg-hover"
           onClick={copy}
         >
           <span class="flex shrink-0 text-text-muted">

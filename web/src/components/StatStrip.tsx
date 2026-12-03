@@ -33,6 +33,7 @@ export function StatStrip() {
 
   return (
     <section class="grid shrink-0 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('overview_online')}>
+      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 0, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
       <MetricCard
         label={t('overview_online')}
         value={`${online.length}/${list.length || 0}`}
@@ -49,6 +50,8 @@ export function StatStrip() {
         }
       />
 
+      </div>
+      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 1, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
       <MetricCard
         label={t('overview_players')}
         value={String(players)}
@@ -65,6 +68,8 @@ export function StatStrip() {
         }
       />
 
+      </div>
+      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 2, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
       <MetricCard
         label={nextExpiry ? t('overview_next_expiry', { name: nextExpiry.name }) : t('overview_idle')}
         value={nextExpiry ? formatDuration((nextExpiry.expiresAt ?? 0) - now.value) : '—'}
@@ -72,10 +77,12 @@ export function StatStrip() {
         footer={
           installing ? (
             <div class="w-full">
-              <div class="h-1 w-full overflow-hidden rounded-full bg-border-light">
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-border-light">
                 <div
-                  class="h-full rounded-full bg-status-installing transition-[width] duration-300"
-                  style={{ width: `${Math.trunc((installProgress.value[installing.provider]?.percent ?? 0) * 100) / 100}%` }}
+                  class="dither-bar h-full w-full origin-left rounded-full bg-status-installing transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                  style={{
+                    transform: `scaleX(${Math.min(1, Math.max(0, (installProgress.value[installing.provider]?.percent ?? 0) / 100))})`,
+                  }}
                 />
               </div>
             </div>
@@ -83,9 +90,10 @@ export function StatStrip() {
             !tunnelsConnected.value && (
               <span class="text-2xs text-text-muted">{t('overview_reconnecting')}</span>
             )
-          )
+                      )
         }
       />
+      </div>
     </section>
   );
 }
