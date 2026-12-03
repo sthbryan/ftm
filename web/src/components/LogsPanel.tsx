@@ -55,8 +55,6 @@ export function LogsPanel({ tunnelId, state }: { tunnelId: string; state: string
   }, [tunnelId, running]);
 
   return (
-    <div class={running ? 'dither-overlay' : undefined} style={running ? { ['--dither-o' as string]: 0.1 } : undefined}>
-      {running && <div class="dither-band" aria-hidden="true" />}
     <Terminal
       lines={error ? [{ text: error, tone: 'error' }] : lines}
       label={t('detail_logs')}
@@ -67,6 +65,5 @@ export function LogsPanel({ tunnelId, state }: { tunnelId: string; state: string
       copyLabel={t('copy_link')}
       copiedLabel={t('copied')}
     />
-    </div>
   );
 }

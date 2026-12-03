@@ -239,7 +239,7 @@ export function SettingsPage() {
               </div>
             </section>
 
-            <section class="sph-card dither-overlay ftm-rise" style={{ ['--i' as string]: 1, ['--dither-o' as string]: 0.1 }}>
+            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 1 }}>
               <header class="px-5 pt-4 pb-2">
                 <h2 class="m-0 text-sm font-semibold text-text">{t('appearance_section')}</h2>
               </header>

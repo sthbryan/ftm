@@ -205,130 +205,29 @@ input[type="number"]::-webkit-inner-spin-button {
 
 /* ------------------------------------------------------------------
  * FTM dither system.
- * Ordered-dot dithering as a design material: the same Bayer-style dot
- * grid everywhere, recoloured by the active Sephiro theme through
- * --sph-accent / --sph-success / --sph-danger, so it never fights a
- * palette. Motion animates background-position in steps() so the dots
- * hop like a retro display instead of sliding like a gradient.
+ * Real ordered dithering (Bayer 8x8), not a dot texture: soft orbs of
+ * theme ink drift behind the app and are snapped into flat inks, so the
+ * dot density carries the tone like a 1-bit print. See DitherField.tsx.
+ * Dither only ever lives on large quiet surfaces (app background, the
+ * Welcome hero) and in functional micro-detail (progress, live ping,
+ * QR scanline) — never as a veil over cards or text.
  * ------------------------------------------------------------------ */
 
 :root {
-  --dither-size: 6px;
   --dither-color: var(--sph-accent);
 }
 
-/* Ambient field over the whole app, behind the content (#app sits above).
- * Two soft accent/success glows bleed into a dot grid that fades out
- * downwards; the grid slowly drifts in 2px steps. */
 #app {
   position: relative;
   z-index: 1;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
+/* Canvas is upscaled from a low-res cell buffer; keep the chunky grid. */
+.dither-field {
+  image-rendering: pixelated;
   pointer-events: none;
-  background-image:
-    radial-gradient(circle, var(--dither-color) 0.8px, transparent 1.2px),
-    radial-gradient(56rem 28rem at 88% -12%, color-mix(in srgb, var(--sph-accent) 16%, transparent), transparent 62%),
-    radial-gradient(48rem 26rem at -12% 112%, color-mix(in srgb, var(--sph-success) 10%, transparent), transparent 60%);
-  background-size: var(--dither-size) var(--dither-size), auto, auto;
-  opacity: 0.5;
-  -webkit-mask-image: linear-gradient(180deg, black 0%, black 45%, transparent 96%);
-  mask-image: linear-gradient(180deg, black 0%, black 45%, transparent 96%);
-  animation: dither-drift 14s steps(12) infinite;
 }
 
-@keyframes dither-drift {
-  from {
-    background-position: 0 0, 0 0, 0 0;
-  }
-  to {
-    background-position: 24px 0, 0 0, 0 0;
-  }
-}
-
-/* Dot overlay host. Add to any card/section, tune with two custom
- * properties: --dither-o (opacity) and --dither-mask. */
-.dither-overlay {
-  position: relative;
-  isolation: isolate;
-}
-
-.dither-overlay::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--dither-color) 1px, transparent 1.25px);
-  background-size: var(--dither-size) var(--dither-size);
-  opacity: var(--dither-o, 0.32);
-  -webkit-mask-image: var(--dither-mask, none);
-  mask-image: var(--dither-mask, none);
-}
-
-.dither-anim::after {
-  animation: dither-jitter 1.1s steps(6) infinite;
-}
-
-@keyframes dither-jitter {
-  0% {
-    background-position: 0 0;
-  }
-  20% {
-    background-position: 2px -2px;
-  }
-  40% {
-    background-position: -2px 1px;
-  }
-  60% {
-    background-position: 1px 2px;
-  }
-  80% {
-    background-position: -1px -1px;
-  }
-  100% {
-    background-position: 0 0;
-  }
-}
-
-/* Soft radial dither glow, pinned to a corner. */
-.dither-glow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--dither-color) 1px, transparent 1.3px);
-  background-size: 7px 7px;
-  opacity: var(--dither-o, 0.5);
-  -webkit-mask-image: radial-gradient(16rem 10rem at var(--dither-x, 85%) var(--dither-y, 0%), black, transparent 72%);
-  mask-image: radial-gradient(16rem 10rem at var(--dither-x, 85%) var(--dither-y, 0%), black, transparent 72%);
-  animation: dither-jitter 1.4s steps(5) infinite;
-}
-
-/* Data-stream band: a row of moving dots. Drop it as a div at the top
- * or bottom edge of a card. */
-.dither-band {
-  height: 4px;
-  background-image: radial-gradient(circle, var(--dither-color) 1.4px, transparent 1.7px);
-  background-size: 8px 4px;
-  background-repeat: repeat-x;
-  background-position: 0 50%;
-  opacity: 0.7;
-  animation: dither-band 1.2s linear infinite;
-}
-
-@keyframes dither-band {
-  to {
-    background-position: 16px 50%;
-  }
-}
 
 /* Barber-pole stripes for indeterminate / install progress fills. */
 .dither-bar {
@@ -387,52 +286,6 @@ body::before {
   }
 }
 
-/* Diagonal shine sweep, loops on live/selected surfaces. */
-.dither-sweep {
-  position: relative;
-  overflow: hidden;
-}
-
-.dither-sweep::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: linear-gradient(
-    115deg,
-    transparent 32%,
-    color-mix(in srgb, var(--dither-color) 14%, transparent) 46%,
-    transparent 62%
-  );
-  background-size: 250% 100%;
-  background-position: 120% 0;
-  animation: dither-sweep 3.2s var(--ease-in-out) infinite;
-}
-
-@keyframes dither-sweep {
-  0%,
-  55% {
-    background-position: 120% 0;
-  }
-  90%,
-  100% {
-    background-position: -120% 0;
-  }
-}
-
-/* Checkerboard dither, for empty/skeleton surfaces. */
-.dither-checker {
-  background-image: conic-gradient(
-    color-mix(in srgb, var(--dither-color) 16%, transparent) 25%,
-    transparent 0 50%,
-    color-mix(in srgb, var(--dither-color) 16%, transparent) 0 75%,
-    transparent 0
-  );
-  background-size: 10px 10px;
-  animation: dither-jitter 1.6s steps(4) infinite;
-}
-
 /* Entrance: rise + settle, staggered by --i (30–80ms steps, Emil). */
 .ftm-rise {
   animation: ftm-rise 0.3s var(--ease-out) both;
@@ -466,8 +319,22 @@ body::before {
   }
 }
 
-/* Tunnel card states: selected gets an accent edge + glow, a live
- * tunnel breathes a dither glow from its top corner. */
+/* The masthead dither fades toward the sidebar so the header never fights
+ * the wordmark on the left. */
+header .dither-field {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, black 18%, black 100%);
+  mask-image: linear-gradient(90deg, transparent 0, black 18%, black 100%);
+}
+
+/* The hero aura dissolves radially around the mark, so it never cuts a
+ * straight edge across the card. */
+.dither-field--hero {
+  -webkit-mask-image: radial-gradient(ellipse 58% 34% at 50% 21%, black 0%, black 42%, transparent 88%);
+  mask-image: radial-gradient(ellipse 58% 34% at 50% 21%, black 0%, black 42%, transparent 88%);
+}
+
+/* Tunnel card states: selected gets an accent edge + glow; a live
+ * tunnel carries a soft success halo instead of a dot veil. */
 .tunnel-card[data-selected="true"] {
   border-color: color-mix(in srgb, var(--sph-accent) 55%, var(--sph-border));
   box-shadow:
@@ -476,55 +343,87 @@ body::before {
 }
 
 .tunnel-card.is-live {
-  --dither-color: var(--sph-success);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sph-success) 22%, transparent),
+    0 0 20px color-mix(in srgb, var(--sph-success) 10%, transparent);
 }
 
-/* Theme picker: selected swatch wears an animated dither veil. */
-.theme-pick[data-selected="true"]::after {
-  content: "";
+/* QR viewfinder: a white scan surface with corner brackets and a beam. */
+.qr-frame {
+  position: relative;
+  display: inline-block;
+  padding: 10px;
+  background: #fff;
+  border-radius: var(--sph-radius-sm);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sph-accent) 28%, transparent),
+    0 4px 20px rgb(0 0 0 / 0.18);
+}
+
+.qr-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--sph-accent);
+  pointer-events: none;
+}
+
+.qr-corner--tl { top: -5px; left: -5px; border-right: none; border-bottom: none; border-top-left-radius: 6px; }
+.qr-corner--tr { top: -5px; right: -5px; border-left: none; border-bottom: none; border-top-right-radius: 6px; }
+.qr-corner--bl { bottom: -5px; left: -5px; border-right: none; border-top: none; border-bottom-left-radius: 6px; }
+.qr-corner--br { bottom: -5px; right: -5px; border-left: none; border-top: none; border-bottom-right-radius: 6px; }
+
+@keyframes qr-corner-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.qr-corner { animation: qr-corner-pulse 2.6s ease-in-out infinite; }
+.qr-corner--tr, .qr-corner--bl { animation-delay: 0.65s; }
+
+/* Beam: soft accent band + a bright 2px line — transform-only (Emil). */
+.qr-beam {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background-image: radial-gradient(circle, var(--sph-accent) 1px, transparent 1.25px);
-  background-size: var(--dither-size) var(--dither-size);
-  opacity: 0.22;
-  animation: dither-jitter 1.2s steps(6) infinite;
-}
-
-/* Scanline that sweeps a QR / preview surface. */
-.dither-scan {
-  position: relative;
   overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-.dither-scan::after {
+.qr-beam::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 44px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--sph-accent) 16%, transparent) 38%,
+    color-mix(in srgb, var(--sph-accent) 34%, transparent) 78%,
+    color-mix(in srgb, var(--sph-accent) 85%, transparent) 100%
+  );
+  animation: qr-beam 3.2s ease-in-out infinite;
+}
+
+.qr-beam::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
   height: 2px;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--sph-accent) 80%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--sph-accent) 70%, transparent);
-  animation: dither-scan 3.4s linear infinite;
+  background: var(--sph-accent);
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--sph-accent) 90%, transparent),
+    0 0 18px color-mix(in srgb, var(--sph-accent) 50%, transparent);
+  animation: qr-beam 3.2s ease-in-out infinite;
 }
 
-@keyframes dither-scan {
-  0% {
-    top: -2px;
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    top: calc(100% - 2px);
-    opacity: 0;
-  }
+@keyframes qr-beam {
+  0% { transform: translateY(-46px); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(260px); opacity: 0; }
 }

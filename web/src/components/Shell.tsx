@@ -14,6 +14,7 @@ import { tunnels } from '@/lib/stores/tunnels';
 import { cycleTheme } from '@/lib/stores/theme';
 import { navigate, route } from '@/router';
 import { CommandPalette } from '@/components/CommandPalette';
+import { DitherField } from '@/components/DitherField';
 import { Mark } from '@/components/Mark';
 
 export function Shell({ children }: { children: ComponentChildren }) {
@@ -38,7 +39,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
   const isSettings = route.value === '/settings';
 
   return (
-    <div class="flex h-dvh w-full overflow-hidden bg-bg text-text">
+    <div class="relative flex h-dvh w-full overflow-hidden text-text">
       <Sidebar
         ariaLabel={t('app_name')}
         value={isSettings ? 'settings' : 'tunnels'}
@@ -62,9 +63,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
         ]}
         header={
           <div class="flex items-center gap-2.5 px-1">
-            <span class="dither-overlay relative inline-flex shrink-0" style={{ ['--dither-o' as string]: 0.25 }}>
-              <Mark class="size-8 shrink-0" />
-            </span>
+            <Mark class="size-8 shrink-0" />
             <div class="min-w-0">
               <p class="m-0 truncate text-sm leading-tight font-semibold text-text">
                 {t('app_name')}
@@ -89,14 +88,15 @@ export function Shell({ children }: { children: ComponentChildren }) {
       />
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2">
-          <div class="flex min-w-0 items-center gap-2 text-2xs text-text-muted">
+        <header class="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-border px-4 py-2">
+          <DitherField className="absolute inset-0 h-full w-full" strength={0.6} horizon={0} />
+          <div class="relative flex min-w-0 items-center gap-2 text-2xs text-text-muted">
             <span class="truncate">{t('dashboard_hint')}</span>
           </div>
 
           <button
             type="button"
-            class="sph-button"
+            class="sph-button relative"
             data-variant="secondary"
             data-size="sm"
             onClick={() => setPaletteOpen(true)}
@@ -107,7 +107,6 @@ export function Shell({ children }: { children: ComponentChildren }) {
           </button>
         </header>
 
-        <div class="dither-band shrink-0" aria-hidden="true" />
         <main class="min-h-0 flex-1 overflow-hidden p-3">{children}</main>
       </div>
 

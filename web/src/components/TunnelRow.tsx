@@ -77,12 +77,11 @@ export function TunnelRow({ tunnel, selected, index = 0, installProgress, onSele
 
   return (
     <article
-      class={`sph-card tunnel-card ftm-rise ftm-lift ${running ? 'is-live dither-overlay dither-anim' : ''}`}
-      style={{ ['--i' as string]: index, ['--dither-o' as string]: running ? 0.12 : undefined }}
+      class={`sph-card tunnel-card ftm-rise ftm-lift ${running ? 'is-live' : ''}`}
+      style={{ ['--i' as string]: index }}
       data-selected={selected ? 'true' : undefined}
     >
-      {running && <div class="dither-band absolute top-0 right-0 left-0" aria-hidden="true" />}
-      <div class="relative z-[1] flex items-start gap-2 p-3">
+      <div class="flex items-start gap-2 p-3">
         <button
           type="button"
           aria-pressed={selected}

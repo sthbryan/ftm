@@ -120,20 +120,16 @@ export function TunnelDetail({
         )}
       </div>
 
-      <div class="dither-band shrink-0" aria-hidden="true" />
-
       <div class="min-h-0 flex-1 overflow-y-auto p-3.5">
         {!tunnel ? (
-          <div class="dither-checker flex h-full items-center justify-center rounded-[var(--sph-radius-sm)]" style={{ ['--dither-o' as string]: 0.5 }}>
-            <EmptyState
-              compact
-              icon={<MouseSimple size={20} />}
-              title={t('detail_empty')}
-            />
-          </div>
+          <EmptyState
+            compact
+            icon={<MouseSimple size={20} />}
+            title={t('detail_empty')}
+          />
         ) : (
           <div class="flex flex-col gap-3">
-            <div class="dither-overlay flex items-start justify-between gap-2 rounded-[var(--sph-radius-sm)]" style={{ ['--dither-o' as string]: 0.16 }}>
+            <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="m-0 truncate text-base font-semibold text-text" title={tunnel.name}>
                   {tunnel.name}
@@ -147,7 +143,7 @@ export function TunnelDetail({
             </div>
 
             {tunnel.publicUrl && (
-              <div class={`sph-well flex items-center gap-1 py-1 pr-1 pl-2.5 ${running ? 'dither-sweep' : ''}`}>
+              <div class="sph-well flex items-center gap-1 py-1 pr-1 pl-2.5">
                 <span class="min-w-0 flex-1 truncate font-mono text-2xs text-url-text" title={tunnel.publicUrl}>
                   {tunnel.publicUrl}
                 </span>

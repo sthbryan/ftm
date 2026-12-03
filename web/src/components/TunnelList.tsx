@@ -63,8 +63,6 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
           {t('new_connection_action')}
         </Button>
       </div>
-      <div class="dither-band shrink-0" aria-hidden="true" />
-
       {searchable && (
         <div class="shrink-0 border-b border-border-light px-3 py-2">
           <Field>

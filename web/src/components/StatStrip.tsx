@@ -33,7 +33,7 @@ export function StatStrip() {
 
   return (
     <section class="grid shrink-0 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('overview_online')}>
-      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 0, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
+      <div class="ftm-rise" style={{ ['--i' as string]: 0 }}>
       <MetricCard
         label={t('overview_online')}
         value={`${online.length}/${list.length || 0}`}
@@ -51,7 +51,7 @@ export function StatStrip() {
       />
 
       </div>
-      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 1, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
+      <div class="ftm-rise" style={{ ['--i' as string]: 1 }}>
       <MetricCard
         label={t('overview_players')}
         value={String(players)}
@@ -69,7 +69,7 @@ export function StatStrip() {
       />
 
       </div>
-      <div class="ftm-rise dither-overlay" style={{ ['--i' as string]: 2, ['--dither-o' as string]: 0.12, ['--dither-mask' as string]: 'linear-gradient(180deg, black 0%, black 38%, transparent 68%)' }}>
+      <div class="ftm-rise" style={{ ['--i' as string]: 2 }}>
       <MetricCard
         label={nextExpiry ? t('overview_next_expiry', { name: nextExpiry.name }) : t('overview_idle')}
         value={nextExpiry ? formatDuration((nextExpiry.expiresAt ?? 0) - now.value) : '—'}
