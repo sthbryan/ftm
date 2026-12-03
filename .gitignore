@@ -59,3 +59,7 @@ PLAN.md
 # Generated Windows resources
 desktop/*.syso
 __pycache__/
+
+# Session artifacts
+/collage/
+/themes-picker.png
