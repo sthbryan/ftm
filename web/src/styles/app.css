@@ -24,20 +24,27 @@ html {
   height: 100%;
 }
 
+:root {
+  /* Emil Kowalski motion tokens (animations.dev): strong custom curves,
+     UI durations stay under 300ms except modals/drawers/toasts. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 body {
   min-height: 100%;
   margin: 0;
   font-family: var(--font-sans);
   background-color: var(--color-bg);
   color: var(--color-text);
-  transition: background-color 0.3s, color 0.3s;
 }
 
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  transition: scrollbar-color 160ms ease;
+  transition: scrollbar-color var(--sph-motion-fast) var(--sph-ease-standard);
 }
 
 *:hover,
@@ -79,7 +86,7 @@ input[type="number"]::-webkit-inner-spin-button {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--sph-motion-slow);
-  animation-timing-function: var(--sph-ease-standard);
+  animation-timing-function: var(--ease-out);
 }
 
 ::view-transition-old(root) {
@@ -111,29 +118,6 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .font-serif {
   font-family: var(--font-serif);
-}
-
-@keyframes ftm-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ftm-enter {
-    animation: ftm-enter var(--sph-motion-panel) var(--sph-ease-emphasis) both;
-  }
-  .ftm-enter-delay-1 {
-    animation-delay: var(--sph-motion-stagger);
-  }
-  .ftm-enter-delay-2 {
-    animation-delay: calc(var(--sph-motion-stagger) * 2);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
