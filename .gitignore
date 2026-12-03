@@ -62,4 +62,5 @@ __pycache__/
 
 # Session artifacts
 /collage/
+/shots/
 /themes-picker.png
