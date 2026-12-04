@@ -6,6 +6,7 @@ import { fleetSamples } from '@/lib/stores/history';
 import { tunnels, tunnelsConnected, installProgress } from '@/lib/stores/tunnels';
 import { t } from '@/lib/stores/i18n';
 import { formatDuration } from '@/lib/utils/duration';
+import { DitherChart } from './DitherChart';
 
 const ACTIVE = ['online', 'starting', 'connecting'];
 
@@ -38,15 +39,21 @@ export function StatStrip() {
         label={t('overview_online')}
         value={`${online.length}/${list.length || 0}`}
         tone={online.length > 0 ? 'success' : 'muted'}
-        trend={onlineTrend.length > 1 ? onlineTrend : undefined}
-        trendLabel={t('overview_online')}
-        trendVariant="area"
         footer={
-          failing.length > 0 ? (
-            <Badge variant="danger" size="sm">
-              {failing.length} {t('overview_failing')}
-            </Badge>
-          ) : undefined
+          <div class="flex w-full flex-col gap-1.5">
+            {onlineTrend.length > 1 && (
+              <DitherChart
+                series={[{ values: onlineTrend, tone: 'success' }]}
+                height={36}
+                label={t('overview_online')}
+              />
+            )}
+            {failing.length > 0 && (
+              <Badge variant="danger" size="sm">
+                {failing.length} {t('overview_failing')}
+              </Badge>
+            )}
+          </div>
         }
       />
 
@@ -56,15 +63,21 @@ export function StatStrip() {
         label={t('overview_players')}
         value={String(players)}
         tone="accent"
-        trend={sessionTrend.length > 1 ? sessionTrend : undefined}
-        trendLabel={t('overview_players')}
-        trendVariant="line"
         footer={
-          active.length > 0 ? (
-            <span class="text-2xs text-text-muted">
-              {sessions} {t('detail_sessions')}
-            </span>
-          ) : undefined
+          <div class="flex w-full flex-col gap-1.5">
+            {sessionTrend.length > 1 && (
+              <DitherChart
+                series={[{ values: sessionTrend, tone: 'accent' }]}
+                height={36}
+                label={t('overview_players')}
+              />
+            )}
+            {active.length > 0 && (
+              <span class="text-2xs text-text-muted">
+                {sessions} {t('detail_sessions')}
+              </span>
+            )}
+          </div>
         }
       />
 

@@ -3,7 +3,6 @@ import { IconButton } from '@zovaris/sephiro/icon-button';
 import { Button } from '@zovaris/sephiro/button';
 import { EmptyState } from '@zovaris/sephiro/empty-state';
 import { RunMatrix, type RunState } from '@zovaris/sephiro/run-matrix';
-import { Chart } from '@zovaris/sephiro/chart';
 import {
   ArrowsOutSimple,
   Check,
@@ -28,6 +27,7 @@ import type { Tunnel } from '@/lib/types';
 import { LogsPanel } from './LogsPanel';
 import { QrDialog } from './QrDialog';
 import { StatusBadge } from './StatusPill';
+import { DitherChart } from './DitherChart';
 
 function runState(state: string): RunState {
   if (state === 'online') return 'passed';
@@ -216,26 +216,22 @@ export function TunnelDetail({
 
             {history.length >= 8 && (
               <div class="border-t border-border-light pt-3">
-                <Chart
-                  categories={categories}
+                <p class="m-0 mb-1.5 text-2xs text-text-muted">
+                  {t('detail_sessions')} · {categories[0]} → {categories[categories.length - 1]}
+                </p>
+                <DitherChart
                   series={[
                     {
-                      name: t('detail_sessions'),
                       values: history.map((sample) => sample.sessions),
                       tone: 'accent',
                     },
                     {
-                      name: t('detail_visitors'),
                       values: history.map((sample) => sample.visitors),
                       tone: 'success',
                     },
                   ]}
-                  variant="area"
-                  smooth
                   height={128}
-                  ticks={3}
                   label={t('detail_sessions')}
-                  legend={false}
                 />
               </div>
             )}

@@ -326,6 +326,11 @@ header .dither-field {
   mask-image: linear-gradient(90deg, transparent 0, black 18%, black 100%);
 }
 
+.dither-field--boot {
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 0%, black 55%, transparent 92%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 0%, black 55%, transparent 92%);
+}
+
 /* The hero aura dissolves radially around the mark, so it never cuts a
  * straight edge across the card. */
 .dither-field--hero {
@@ -434,3 +439,64 @@ header .dither-field {
   88% { opacity: 1; }
   100% { transform: translateY(var(--qr-size)); opacity: 0; }
 }
+
+/* Beam band gets a real Bayer feel: the gradient is overlaid with a dot
+   screen so the scan reads as ordered dither, not a blur (Turbo rule). */
+.qr-beam::before {
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.35) 1px, transparent 1.4px),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--sph-accent) 10%, transparent) 42%,
+      color-mix(in srgb, var(--sph-accent) 20%, transparent) 80%,
+      color-mix(in srgb, var(--sph-accent) 40%, transparent) 100%
+    );
+  background-size: 5px 5px, 100% 100%;
+  background-position: 0 0, 0 0;
+}
+
+/* ------------------------------------------------------------------
+ * Dither-in (dakshpixelup): content materialises in dots instead of a
+ * plain fade. A dot-screen overlay collapses while the content snaps in
+ * with stepped opacity — 300ms, Emil tokens.
+ * ------------------------------------------------------------------ */
+.ftm-dither-in {
+  position: relative;
+}
+
+.ftm-dither-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--sph-accent) 1.2px, transparent 1.6px);
+  background-size: 6px 6px;
+  opacity: 0.85;
+  animation: ftm-dither-in-fade 0.38s var(--ease-out) both;
+}
+
+@keyframes ftm-dither-in-fade {
+  0% { opacity: 0.85; }
+  45% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
+
+.ftm-dither-in > * {
+  animation: ftm-dither-in-snap 0.32s var(--ease-out) both;
+}
+
+@keyframes ftm-dither-in-snap {
+  0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+  55% { opacity: 0.75; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Dialogs materialise with the same stepped snap (overrides Sephiro's
+   smooth dialog-in; exit keeps the library animation). */
+.sph-dialog {
+  animation: ftm-dither-in-snap 0.32s var(--ease-out) both;
+}
+
+/* Live state on a row is signalled by the dither-live ping + success halo
+   + badge; no extra infinite fringe (redundant motion). */

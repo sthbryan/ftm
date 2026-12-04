@@ -65,11 +65,14 @@ interface Orb {
   py: number;
 }
 
+export type DitherFieldKind = 'orbs' | 'waves' | 'tunnel' | 'smoke' | 'caustics';
+
 export function DitherField({
   className = '',
   strength = 1,
   horizon = 0.62,
   layout = 'band',
+  field = 'orbs',
 }: {
   className?: string;
   strength?: number;
@@ -77,6 +80,9 @@ export function DitherField({
   horizon?: number;
   /* 'band' spreads ink across a wide strip; 'hero' centres it on a mark. */
   layout?: 'band' | 'hero';
+  /* Procedural field driving the tone (dithr.app fields, all loop-safe
+     because the Bayer matrix is ordered and every field is deterministic). */
+  field?: DitherFieldKind;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -95,6 +101,7 @@ export function DitherField({
     let h = 0;
     let img: ImageData | null = null;
     let orbs: Orb[] = [];
+    let inks: RGB[] = [];
 
     function readPalette() {
       const bg = cssColor('--sph-bg');
@@ -115,6 +122,7 @@ export function DitherField({
             { ink: success, weight: 0.42 * strength * lift, bx: 0.18, by: 0.6, r: 0.34, ax: 0.05, ay: 0.3, sx: 0.089, sy: 0.104, px: 2.6, py: 0.2 },
             { ink: warning, weight: 0.18 * strength * lift, bx: 0.58, by: 0.3, r: 0.3, ax: 0.04, ay: 0.26, sx: 0.13, sy: 0.097, px: 4.1, py: 3.3 },
           ];
+      inks = [accent, success, warning];
       return bg;
     }
 
@@ -164,16 +172,54 @@ export function DitherField({
         for (let x = 0; x < w; x++) {
           let tone = 0;
           let ink = base;
-          for (const o of pos) {
-            const dx = (x - o.x) / o.r;
-            const dy = (y - o.y) / o.r;
-            const d2 = dx * dx + dy * dy;
-            if (d2 >= 1) continue;
-            const fall = Math.pow(1 - d2, 1.7) * o.weight;
-            if (fall > tone) {
-              tone = fall;
-              ink = o.ink;
+          if (field === 'orbs') {
+            for (const o of pos) {
+              const dx = (x - o.x) / o.r;
+              const dy = (y - o.y) / o.r;
+              const d2 = dx * dx + dy * dy;
+              if (d2 >= 1) continue;
+              const fall = Math.pow(1 - d2, 1.7) * o.weight;
+              if (fall > tone) {
+                tone = fall;
+                ink = o.ink;
+              }
             }
+          } else if (inks.length === 3) {
+            // Procedural fields: tone is a deterministic function of (x, y, t),
+            // so the loop never flickers (Turbo Dither rule: ordered Bayer for
+            // animation, never error diffusion). Ink choice rides a second
+            // sine so colours drift slowly instead of flashing.
+            const cx = w / 2;
+            const cy = h / 2;
+            let raw = 0;
+            let pick = 0;
+            if (field === 'waves') {
+              raw =
+                0.5 +
+                0.5 *
+                  Math.sin(x * 0.32 + t * 0.9 + Math.sin(y * 0.21 - t * 0.62) * 2.2);
+              pick = Math.sin(y * 0.18 + t * 0.4) > 0.3 ? 0 : 1;
+            } else if (field === 'tunnel') {
+              const d = Math.hypot(x - cx, y - cy) / Math.max(1, maxDim * 0.62);
+              const ring = ((d * 5.5 - t * 0.42) % 1 + 1) % 1;
+              raw = Math.pow(1 - ring, 1.6) * Math.max(0, 1 - d * 0.55);
+              pick = Math.floor(ring * 3) % 3;
+            } else if (field === 'smoke') {
+              const rise = y - t * 7;
+              raw =
+                (0.5 + 0.5 * Math.sin(x * 0.27 + Math.sin(rise * 0.16) * 2.4 + t * 0.35)) *
+                (0.35 + 0.65 * (1 - y / Math.max(1, h)));
+              pick = Math.sin(x * 0.12 + t * 0.3) > 0.4 ? 0 : 2;
+            } else {
+              // caustics: three rotated sine waves summed, pool-light shimmer
+              const a = Math.sin(x * 0.22 + t * 0.9);
+              const b = Math.sin(y * 0.24 - t * 0.7);
+              const c = Math.sin((x + y) * 0.11 + t * 0.5);
+              raw = Math.max(0, ((a + b + c) / 3) * 0.5 + 0.5 - 0.18);
+              pick = Math.sin((x - y) * 0.09 + t * 0.25) > 0.2 ? 1 : 0;
+            }
+            tone = raw * strength * 1.35;
+            ink = inks[pick] ?? base;
           }
 
           const i = (y * w + x) * 4;
@@ -236,7 +282,7 @@ export function DitherField({
       io.disconnect();
       themeObserver.disconnect();
     };
-  }, [strength, horizon, layout]);
+  }, [strength, horizon, layout, field]);
 
   return <canvas ref={ref} className={`dither-field ${className}`} aria-hidden="true" />;
 }

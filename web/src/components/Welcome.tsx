@@ -18,11 +18,12 @@ export function Welcome({ onCreate }: { onCreate: () => void }) {
       <div class="sph-card ftm-rise relative w-full max-w-[34rem] overflow-hidden px-6 py-7">
         <DitherField
           className="dither-field--hero absolute inset-x-0 top-0 h-full w-full"
-          strength={1.1}
-          horizon={0.26}
+          field="smoke"
+          strength={1.15}
+          horizon={0}
           layout="hero"
         />
-        <div class="relative z-[1]">
+        <div class="ftm-dither-in relative z-[1]">
         <EmptyState
           icon={<Mark class="size-7" />}
           title={t('welcome_title')}

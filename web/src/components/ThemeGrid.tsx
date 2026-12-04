@@ -2,6 +2,7 @@ import { Check } from '@phosphor-icons/react';
 import { currentTheme, followSystem, isAutoTheme, setTheme } from '@/lib/stores/theme';
 import { themeOptions } from '@/lib/data/themes';
 import { t } from '@/lib/stores/i18n';
+import { DitherSwatch } from './DitherBits';
 
 export function ThemeGrid() {
   return (
@@ -37,18 +38,16 @@ export function ThemeGrid() {
               onClick={() => setTheme(option.id)}
             >
               <span
-                class="flex shrink-0 items-center gap-1 rounded-[var(--sph-radius-xs)] border p-1"
-                style={{
-                  borderColor: 'var(--sph-border)',
-                  backgroundColor: option.bg,
-                }}
+                class="relative h-9 w-14 shrink-0 overflow-hidden rounded-[var(--sph-radius-xs)] border"
+                style={{ borderColor: 'var(--sph-border)' }}
                 aria-hidden="true"
               >
-                <span
-                  class="size-3 rounded-[2px]"
-                  style={{ backgroundColor: option.surface, boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.06)' }}
+                <DitherSwatch
+                  bg={option.bg}
+                  surface={option.surface}
+                  accent={option.accent}
+                  className="absolute inset-0 h-full w-full"
                 />
-                <span class="size-3 rounded-full" style={{ backgroundColor: option.accent }} />
               </span>
 
               <span class="min-w-0 flex-1 truncate text-xs text-text">{option.label}</span>

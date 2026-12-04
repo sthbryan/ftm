@@ -89,7 +89,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
 
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-border px-4 py-2">
-          <DitherField className="absolute inset-0 h-full w-full" strength={0.6} horizon={0} />
+          <DitherField className="absolute inset-0 h-full w-full" field="waves" strength={0.55} horizon={0} />
           <div class="relative flex min-w-0 items-center gap-2 text-2xs text-text-muted">
             <span class="truncate">{t('dashboard_hint')}</span>
           </div>

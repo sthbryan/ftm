@@ -13,6 +13,7 @@ import { isRunningState } from '@/lib/utils/status';
 import { providerErrorHint } from '@/lib/utils/providerError';
 import { queryParam } from '@/router';
 import { QrImage } from './QrImage';
+import { DitherPulse } from './DitherBits';
 import { StatusBadge } from './StatusPill';
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -148,8 +149,9 @@ export function MiniPanel() {
               </>
             ) : (
               <>
-                <div class="flex aspect-square h-full min-h-0 items-center justify-center rounded-[var(--sph-radius-sm)] border border-dashed border-border text-text-muted/50">
-                  <QrIcon size={32} />
+                <div class="relative flex aspect-square h-full min-h-0 items-center justify-center overflow-hidden rounded-[var(--sph-radius-sm)] border border-border bg-card">
+                  <DitherPulse className="absolute inset-0 h-full w-full opacity-70" />
+                  <QrIcon size={32} className="relative z-[1] text-text-muted/60" />
                 </div>
                 <p class="m-0 max-w-[24ch] shrink-0 text-center text-2xs leading-relaxed text-text-muted">
                   {t('pip_idle')}

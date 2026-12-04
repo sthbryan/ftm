@@ -10,6 +10,8 @@ import { fetchProviders } from '@/lib/stores/providers';
 import { loadSettings } from '@/lib/stores/settings';
 import { checkForUpdate } from '@/lib/stores/update';
 import { route } from '@/router';
+import { DitherField } from '@/components/DitherField';
+import { Mark } from '@/components/Mark';
 
 export function App() {
   const [ready, setReady] = useState(i18nReady.value);
@@ -44,8 +46,17 @@ export function App() {
 
 function BootScreen() {
   return (
-    <div class="flex h-dvh items-center justify-center bg-bg" aria-busy="true" aria-live="polite">
-      <span class="sph-spinner sph-spinner--md" />
+    <div class="relative flex h-dvh items-center justify-center overflow-hidden bg-bg" aria-busy="true" aria-live="polite">
+      <DitherField
+        className="dither-field--boot absolute inset-0 h-full w-full"
+        field="tunnel"
+        strength={1.2}
+        horizon={0}
+      />
+      <div class="ftm-dither-in relative z-[1] flex flex-col items-center gap-4">
+        <Mark class="size-12" />
+        <span class="sph-spinner sph-spinner--md" />
+      </div>
     </div>
   );
 }

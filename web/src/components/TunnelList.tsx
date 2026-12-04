@@ -3,11 +3,12 @@ import { Button } from '@zovaris/sephiro/button';
 import { Input } from '@zovaris/sephiro/input';
 import { Field } from '@zovaris/sephiro/field';
 import { EmptyState } from '@zovaris/sephiro/empty-state';
-import { Plus, Plugs, ArrowsClockwise, MagnifyingGlass } from '@phosphor-icons/react';
+import { Plus, ArrowsClockwise, MagnifyingGlass } from '@phosphor-icons/react';
 import { installProgress, tunnels, tunnelsError, tunnelsLoading, retryTunnels } from '@/lib/stores/tunnels';
 import { t } from '@/lib/stores/i18n';
 import type { Tunnel } from '@/lib/types';
 import { TunnelRow } from './TunnelRow';
+import { DitherSpinner, DitherPulse } from './DitherBits';
 
 const STATE_ORDER: Record<string, number> = {
   error: 0,
@@ -88,13 +89,13 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
       <div class="min-h-0 flex-1 overflow-y-auto p-2">
         {tunnelsLoading.value ? (
           <div class="flex flex-col items-center justify-center gap-3 py-12">
-            <span class="sph-spinner sph-spinner--md" />
+            <DitherSpinner size={36} />
             <span class="text-2xs text-text-muted">{t('loading')}</span>
           </div>
         ) : tunnelsError.value ? (
           <EmptyState
             compact
-            icon={<Plugs size={20} />}
+            icon={<DitherPulse className="size-10 opacity-80" />}
             title={t('panel_unreachable')}
             description={t('panel_unreachable_desc')}
             action={
@@ -112,7 +113,7 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
         ) : list.length === 0 ? (
           <EmptyState
             compact
-            icon={<Plugs size={20} />}
+            icon={<DitherPulse className="size-10 opacity-80" />}
             title={t('no_tunnels')}
             action={
               <Button variant="primary" onClick={onCreate}>

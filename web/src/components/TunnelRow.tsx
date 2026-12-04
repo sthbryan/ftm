@@ -1,6 +1,5 @@
 import { useEffect } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
-import { Sparkline } from '@zovaris/sephiro/sparkline';
 import { Check, Copy, Play, Stop, UsersThree, WarningCircle } from '@phosphor-icons/react';
 import { useState } from 'preact/hooks';
 import { now, useClock } from '@/lib/stores/clock';
@@ -15,6 +14,7 @@ import { isInstallingState, isRunningState } from '@/lib/utils/status';
 import { providerErrorHint } from '@/lib/utils/providerError';
 import type { Tunnel } from '@/lib/types';
 import { StatusBadge, StatusMarkDot } from './StatusPill';
+import { DitherChart } from './DitherChart';
 
 interface TunnelRowProps {
   tunnel: Tunnel;
@@ -119,15 +119,12 @@ export function TunnelRow({ tunnel, selected, index = 0, installProgress, onSele
                 </span>
               )}
               {sessions.length >= 4 && (
-                <span class="ml-auto">
-                  <Sparkline
-                    values={sessions}
-                    label={`${t('detail_sessions')} ${tunnel.name}`}
-                    width={56}
+                <span class="ml-auto block w-14 shrink-0">
+                  <DitherChart
+                    series={[{ values: sessions, tone: 'accent' }]}
                     height={16}
-                    variant="line"
-                    tone="accent"
-                    animate={false}
+                    label={`${t('detail_sessions')} ${tunnel.name}`}
+                    breathe={false}
                   />
                 </span>
               )}

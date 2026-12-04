@@ -46,7 +46,9 @@ export function UpdateBanner() {
             </a>
 
             {applying ? (
-              <span class="text-2xs text-text-muted">{t('update_web_restart')}</span>
+              <span class="dither-bar flex items-center gap-2 rounded-full px-2 py-1 text-2xs text-text-muted">
+                {t('update_web_restart')}
+              </span>
             ) : selfUpdatable ? (
               <Button variant="primary" size="sm" onClick={() => void applyUpdate()}>
                 {t('update_web_button')}

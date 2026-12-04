@@ -36,7 +36,7 @@ export function QrDialog({
         </Button>
       }
     >
-      <div class="flex justify-center py-1">
+      <div class="ftm-dither-in flex justify-center py-1">
         <div class="qr-frame">
           <QrImage value={url} size={220} />
           <span class="qr-corner qr-corner--tl" />
