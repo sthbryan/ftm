@@ -1,21 +1,31 @@
 /* Sephiro owns the palette.
  *
- * Each theme is one `data-sephiro-theme` value on <html>: the package sheets
- * below, plus ./ftm.css, which is written against the same contract. The app
- * maps those `--sph-*` tokens onto the Tailwind colour names once (themes.css),
- * so a theme swap repaints the utilities and the components together.
+ * A theme is a family with a dark and a light variant, written against the
+ * Sephiro token contract: `data-sephiro-theme="<family>"` plus
+ * `data-theme="dark|light"` on <html>. Every family is a Sephiro preset, imported
+ * below. The app maps those `--sph-*`
+ * tokens onto the Tailwind colour names once (themes.css), so a theme swap
+ * repaints the utilities and the components together.
  *
  * Structural values (motion, easings, radii, control heights) come from the
  * Sephiro sheets as well.
  */
 
-@import "@zovaris/sephiro/css/theme-dark.css";
+/* The default sheet carries the structural tokens (radii, motion, control
+ * heights) under :where(:root) and Sephiro's dark pair; the light sheet adds
+ * its light variant. The preset sheets each carry both variants. Families set
+ * colours only: the :root block below keeps ftm's fonts and radii. */
+@import "@zovaris/sephiro/css/theme-default.css";
 @import "@zovaris/sephiro/css/theme-light.css";
 @import "@zovaris/sephiro/css/theme-asterism.css";
 @import "@zovaris/sephiro/css/theme-curie.css";
 @import "@zovaris/sephiro/css/theme-fizza.css";
 @import "@zovaris/sephiro/css/theme-pulso.css";
-@import "./ftm.css";
+@import "@zovaris/sephiro/css/theme-tinta.css";
+@import "@zovaris/sephiro/css/theme-flexoki.css";
+@import "@zovaris/sephiro/css/theme-pizarra.css";
+@import "@zovaris/sephiro/css/theme-rose-pine.css";
+@import "@zovaris/sephiro/css/theme-orquidea.css";
 
 @import "@zovaris/sephiro/css/spinner.css";
 @import "@zovaris/sephiro/css/button.css";
@@ -25,26 +35,47 @@
 @import "@zovaris/sephiro/css/input.css";
 @import "@zovaris/sephiro/css/field.css";
 @import "@zovaris/sephiro/css/toggle.css";
+@import "@zovaris/sephiro/css/hold-button.css";
+@import "@zovaris/sephiro/css/animated-number.css";
 @import "@zovaris/sephiro/css/dialog.css";
 @import "@zovaris/sephiro/css/empty-state.css";
 @import "@zovaris/sephiro/css/kbd.css";
 @import "@zovaris/sephiro/css/toolbar.css";
-@import "@zovaris/sephiro/css/sidebar.css";
-@import "@zovaris/sephiro/css/metric-card.css";
-@import "@zovaris/sephiro/css/stat.css";
 @import "@zovaris/sephiro/css/status-mark.css";
-@import "@zovaris/sephiro/css/sparkline.css";
-@import "@zovaris/sephiro/css/chart.css";
-@import "@zovaris/sephiro/css/run-matrix.css";
 @import "@zovaris/sephiro/css/terminal.css";
+@import "@zovaris/sephiro/css/progress.css";
 @import "@zovaris/sephiro/css/segmented-control.css";
 @import "@zovaris/sephiro/css/command-palette.css";
 @import "@zovaris/sephiro/css/toast.css";
+@import "@zovaris/sephiro/css/tooltip.css";
+@import "@zovaris/sephiro/css/surface.css";
+@import "@zovaris/sephiro/css/link.css";
+@import "@zovaris/sephiro/css/reveal.css";
+@import "@zovaris/sephiro/css/number-input.css";
+@import "@zovaris/sephiro/css/radio-group.css";
+@import "@zovaris/sephiro/css/field-message.css";
+@import "./theme-picker.css";
+
+
+/* Rosé Pine dawn: muted text on inputs and wells (#6f6a88 on #f2e9e1) is
+ * 4.28:1, which misses AA. One step darker in the same hue clears it. Remove
+ * once Sephiro ships the same value. */
+[data-sephiro-theme="rose-pine"][data-theme="light"],
+[data-theme="light"] [data-sephiro-theme="rose-pine"] {
+  --sph-text-muted: #6a6682;
+}
 
 :root {
   /* ftm ships Inter and JetBrains Mono; Sephiro's sheets ask for Geist. */
   --sph-font-sans: var(--font-sans);
   --sph-font-mono: var(--font-mono);
+
+  /* One radius scale. Controls (buttons, inputs, segmented, tooltips) are 8px,
+   * surfaces (cards, dialogs, the session strip) 12px. Anything nested inside a
+   * surface uses the outer radius minus its padding, or none when it sits flush.
+   * xs stays for the few chips smaller than a control. */
+  --sph-radius-sm: 8px;
+  --sph-radius-md: 12px;
 }
 
 /* The app contract: every colour the UI uses, derived from the active theme so
@@ -133,10 +164,35 @@
   padding-inline-start: 2rem;
 }
 
-/* Sephiro's surfaces are flat; the dashboard still wants the URL well to read as
- * inset. Same tokens, no new colours. */
-.sph-well {
-  border-radius: var(--sph-radius-sm);
-  border: 1px solid var(--app-border-light);
-  background-color: var(--app-url-bg);
+/* Sephiro's button wraps icon and text in an inline-flex label with no gap, so
+ * the gap on .sph-button never reaches them and icons sit flush on the text.
+ * Upstream fix: give .sph-button__label `gap: inherit` in packages/ui. */
+.sph-button__label {
+  gap: inherit;
+}
+
+/* A surface laid flat on its parent: no border, no radius, no own background.
+ * Used for the logs under a session strip, which must not read as a card in a
+ * card. The strip's hairline separates them instead. */
+.ftm-flat.sph-terminal {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ftm-flat .sph-terminal__header {
+  padding-inline: 1rem;
+  border-color: var(--app-border-light);
+}
+
+.ftm-flat .sph-terminal__name {
+  font-family: var(--sph-font-sans);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ftm-flat .sph-terminal__body {
+  padding-inline: 1rem;
+  background: var(--sph-bg);
 }

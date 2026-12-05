@@ -1,62 +1,99 @@
-import { Check } from '@phosphor-icons/react';
-import { currentTheme, followSystem, isAutoTheme, setTheme } from '@/lib/stores/theme';
-import { themeOptions } from '@/lib/data/themes';
+import { RadioGroup } from '@zovaris/sephiro/radio-group';
+import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
+import {
+  FAMILIES,
+  currentScheme,
+  htmlAttributes,
+  setThemeFamily,
+  setThemeMode,
+  themeFamily,
+  themeMode,
+  type Family,
+  type Scheme,
+} from '@/lib/stores/theme';
 import { t } from '@/lib/stores/i18n';
-import { DitherSwatch } from './DitherBits';
+import { rememberRevealOrigin, revealTheme } from '@/lib/themeReveal';
 
-export function ThemeGrid() {
+/**
+ * A family drawn as a tiny ftm window: title bar dots, the ticket with its
+ * world name, a button in the accent and the stub with its code. The thumb
+ * carries the family's own theme attributes, so every colour in it is read
+ * from that family's theme sheet, never copied here.
+ */
+function Thumb({ family, scheme }: { family: Family; scheme: Scheme }) {
+  const { sephiroTheme, theme } = htmlAttributes(family, scheme);
   return (
-    <div class="px-5 pb-4">
-      <div class="mb-2.5 flex items-center justify-between gap-3">
-        <p class="m-0 text-2xs text-text-muted">{t('match_system')}</p>
-        <button
-          type="button"
-          class="sph-button"
-          data-variant={isAutoTheme.value ? 'primary' : 'secondary'}
-          data-size="sm"
-          aria-pressed={isAutoTheme.value}
-          onClick={followSystem}
-        >
-          {t('theme_match_system')}
-        </button>
-      </div>
+    <span data-sephiro-theme={sephiroTheme} data-theme={theme} aria-hidden="true" class="ftm-thumb">
+      <span class="ftm-thumb__bar">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span class="ftm-thumb__ticket">
+        <span class="ftm-thumb__body">
+          <b />
+          <u />
+          <s />
+        </span>
+        <span class="ftm-thumb__stub">
+          <em />
+        </span>
+      </span>
+    </span>
+  );
+}
 
-      <div class="grid gap-2 sm:grid-cols-2">
-        {themeOptions.map((option) => {
-          const selected = currentTheme.value === option.id;
+/** Auto follows the OS; Dark and Light force a variant of every family. */
+export function ThemeModeControl() {
+  return (
+    <div onPointerDown={rememberRevealOrigin}>
+      <SegmentedControl
+        ariaLabel={t('theme_mode')}
+        size="sm"
+        options={[
+          { value: 'system', label: t('theme_auto') },
+          { value: 'dark', label: t('theme_dark') },
+          { value: 'light', label: t('theme_light') },
+        ]}
+        value={themeMode.value}
+        onValueChange={(mode: string) => revealTheme(() => setThemeMode(mode))}
+      />
+    </div>
+  );
+}
 
-          return (
-            <button
-              key={option.id}
-              type="button"
-              class="relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-[var(--sph-radius-sm)] border px-2.5 py-2 text-start transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]"
-              style={{
-                borderColor: selected ? 'var(--sph-accent)' : 'var(--sph-border)',
-                backgroundColor: selected ? 'var(--sph-accent-soft)' : 'transparent',
-              }}
-              aria-pressed={selected}
-              onClick={() => setTheme(option.id)}
-            >
-              <span
-                class="relative h-9 w-14 shrink-0 overflow-hidden rounded-[var(--sph-radius-xs)] border"
-                style={{ borderColor: 'var(--sph-border)' }}
-                aria-hidden="true"
-              >
-                <DitherSwatch
-                  bg={option.bg}
-                  surface={option.surface}
-                  accent={option.accent}
-                  className="absolute inset-0 h-full w-full"
-                />
-              </span>
+/**
+ * Every family as a thumbnail of the app in the variant on screen, so dark mode
+ * shows dark thumbnails and light mode light ones. Under each: the name and
+ * where the palette comes from.
+ */
+export function ThemeGrid() {
+  const scheme = currentScheme.value;
+  const families = FAMILIES.map((family) => ({
+    value: family.id,
+    label: (
+      <span class="ftm-theme-option">
+        <Thumb family={family.id} scheme={scheme} />
+        <span class="ftm-theme-option__name">
+          {family.name}
+          <small>{family.source}</small>
+        </span>
+      </span>
+    ),
+  }));
 
-              <span class="min-w-0 flex-1 truncate text-xs text-text">{option.label}</span>
-
-              {selected && <Check size={13} className="shrink-0 text-primary" />}
-            </button>
-          );
-        })}
-      </div>
+  return (
+    <div onPointerDown={rememberRevealOrigin}>
+      <RadioGroup
+        name="theme-family"
+        label={t('theme_family')}
+        size="sm"
+        orientation="horizontal"
+        className="ftm-theme-families"
+        options={families}
+        value={themeFamily.value}
+        onValueChange={(family: string) => revealTheme(() => setThemeFamily(family))}
+      />
     </div>
   );
 }

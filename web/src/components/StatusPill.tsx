@@ -1,7 +1,6 @@
 import { Badge } from '@zovaris/sephiro/badge';
 import { StatusMark, type StatusMarkState } from '@zovaris/sephiro/status-mark';
 import { t } from '@/lib/stores/i18n';
-import { DitherText } from './DitherText';
 
 const MARK: Record<string, StatusMarkState> = {
   online: 'success',
@@ -51,16 +50,13 @@ export function StatusMarkDot({
   percent?: number | null;
 }) {
   const mark = statusMark(state);
-  const live = state === 'online';
   return (
-    <span class={live ? 'dither-live' : undefined}>
-      <StatusMark
-        state={mark}
-        label={label}
-        size={size}
-        value={percent ?? undefined}
-      />
-    </span>
+    <StatusMark
+      state={mark}
+      label={label}
+      size={size}
+      value={percent ?? undefined}
+    />
   );
 }
 
@@ -68,16 +64,12 @@ export function StatusBadge({ state }: { state: string }) {
   const idle = state === 'stopped' || state === 'offline';
 
   if (idle) {
-    return (
-      <span class="text-2xs text-text-muted">
-        <DitherText text={t(state)} />
-      </span>
-    );
+    return <span class="text-2xs text-text-muted">{t(state)}</span>;
   }
 
   return (
     <Badge variant={VARIANTS[state] ?? 'neutral'} size="sm">
-      <DitherText text={t(state)} />
+      {t(state)}
     </Badge>
   );
 }

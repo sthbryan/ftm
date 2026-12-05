@@ -9,9 +9,10 @@ import { connectTunnels, disconnectTunnels } from '@/lib/stores/tunnels';
 import { fetchProviders } from '@/lib/stores/providers';
 import { loadSettings } from '@/lib/stores/settings';
 import { checkForUpdate } from '@/lib/stores/update';
-import { route } from '@/router';
-import { DitherField } from '@/components/DitherField';
-import { Mark } from '@/components/Mark';
+import { ConnectionPage } from '@/components/ConnectionPage';
+import { Spinner } from '@zovaris/sephiro/spinner';
+import { connectionRoute, route } from '@/router';
+
 
 export function App() {
   const [ready, setReady] = useState(i18nReady.value);
@@ -34,29 +35,26 @@ export function App() {
     <>
       {ready ? (
         <Shell>
-          {route.value === '/settings' ? <SettingsPage /> : <Dashboard />}
+          <Page path={route.value} />
         </Shell>
       ) : (
         <BootScreen />
       )}
-      <SpringToaster position="bottom-right" />
+      <SpringToaster position="bottom-center" offset={24} />
     </>
   );
 }
 
+function Page({ path }: { path: string }) {
+  if (path === '/settings') return <SettingsPage />;
+  const form = connectionRoute(path);
+  return form ? <ConnectionPage route={form} /> : <Dashboard />;
+}
+
 function BootScreen() {
   return (
-    <div class="relative flex h-dvh items-center justify-center overflow-hidden bg-bg" aria-busy="true" aria-live="polite">
-      <DitherField
-        className="dither-field--boot absolute inset-0 h-full w-full"
-        field="tunnel"
-        strength={1.2}
-        horizon={0}
-      />
-      <div class="ftm-dither-in relative z-[1] flex flex-col items-center gap-4">
-        <Mark class="size-12" />
-        <span class="sph-spinner sph-spinner--md" />
-      </div>
+    <div class="flex h-dvh items-center justify-center bg-bg" aria-busy="true" aria-live="polite">
+      <Spinner size="md" label="Loading" />
     </div>
   );
 }

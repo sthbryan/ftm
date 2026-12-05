@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
 import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
-import { Dialog } from '@zovaris/sephiro/dialog';
+import { HoldButton } from '@zovaris/sephiro/hold-button';
+import { Card } from '@zovaris/sephiro/card';
+import type { Renderable } from '@zovaris/sephiro';
+import { Spinner } from '@zovaris/sephiro/spinner';
+import { Toggle } from '@zovaris/sephiro/toggle';
+import { IconAction } from '@/components/IconAction';
 import {
+  ArrowClockwise,
   Bell,
   BellSlash,
+  DownloadSimple,
   GlobeHemisphereWest,
   Power,
   SpeakerHigh,
@@ -19,38 +26,18 @@ import {
   soundEnabled,
 } from '@/lib/stores/notification';
 import { availableLanguages, LANGUAGE_AUTO, setLanguage, t } from '@/lib/stores/i18n';
-import { clearAllTunnels, tunnels } from '@/lib/stores/tunnels';
+import { clearAllTunnels, installProgress, tunnels } from '@/lib/stores/tunnels';
 import { toast } from '@/lib/stores/toast';
-import { ThemeGrid } from './ThemeGrid';
-
-function Switch({
-  checked,
-  disabled,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  label: string;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      class="sph-toggle"
-      data-state={checked ? 'checked' : 'unchecked'}
-      onClick={() => onChange(!checked)}
-    >
-      <span class="sph-toggle__track">
-        <span class="sph-toggle__thumb" />
-      </span>
-    </button>
-  );
-}
+import {
+  canUpdate,
+  checkingProviders,
+  installedProviders,
+  loadInstalledProviders,
+  updateProvider,
+  type InstalledProvider,
+} from '@/lib/stores/installed';
+import { unlockSound } from '@/lib/sound';
+import { ThemeGrid, ThemeModeControl } from './ThemeGrid';
 
 function Row({
   icon,
@@ -58,38 +45,85 @@ function Row({
   description,
   children,
   last = false,
+  wide = false,
 }: {
-  icon: preact.ComponentChildren;
+  icon?: preact.ComponentChildren;
   title: string;
   description: string;
   children: preact.ComponentChildren;
   last?: boolean;
+  /** Puts a wide control (segmented) on its own line on narrow screens. */
+  wide?: boolean;
 }) {
   return (
     <div
-      class={`grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-3.5 ${
-        last ? '' : 'border-b border-border-light'
-      }`}
+      class={`grid min-h-16 items-center gap-x-4 gap-y-3 px-5 py-3 ${
+        icon ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[1fr_auto]'
+      } ${last ? '' : 'border-b border-border-light'}`}
     >
-      <span class="flex size-9 shrink-0 items-center justify-center rounded-[var(--sph-radius-sm)] bg-secondary-btn text-text-muted">
-        {icon}
-      </span>
+      {icon && (
+        <span class="flex shrink-0 text-text-muted" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <div class="min-w-0">
         <p class="m-0 text-sm font-medium text-text">{title}</p>
-        <p class="m-0 truncate text-2xs text-text-muted">{description}</p>
+        <p class="m-0 text-xs text-text-muted">{description}</p>
       </div>
-      {children}
+      {wide ? (
+        <div class={icon ? 'max-sm:col-span-3 max-sm:justify-self-end' : 'max-sm:col-span-2'}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
+  );
+}
+
+/**
+ * A settings group: its name and note on the left at desktop width, the rows
+ * on one surface to the right. On a phone the name sits above the surface.
+ */
+function Section({
+  title,
+  description,
+  action,
+  bare = false,
+  children,
+}: {
+  title: string;
+  description?: string;
+  action?: preact.ComponentChildren;
+  /** Lay the content straight on the page, for content that is its own surface. */
+  bare?: boolean;
+  children: preact.ComponentChildren;
+}) {
+  return (
+    <section class="grid gap-3 border-t border-border-light py-8 first:border-t-0 first:pt-0 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
+      <header class="flex items-start justify-between gap-3 lg:flex-col lg:justify-start">
+        <div class="min-w-0">
+          <h2 class="m-0 text-sm font-semibold text-text">{title}</h2>
+          {description && <p class="m-0 mt-1 text-xs text-text-muted">{description}</p>}
+        </div>
+        {action}
+      </header>
+      {bare ? (
+        <div class="min-w-0">{children}</div>
+      ) : (
+        <Card className="ftm-settings-card">{children as Renderable}</Card>
+      )}
+    </section>
   );
 }
 
 export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     void loadSettings().catch(() => undefined);
+    void loadInstalledProviders();
     statusApi
       .get()
       .then((status) => setVersion(status.version))
@@ -120,7 +154,9 @@ export function SettingsPage() {
   async function toggleSound() {
     setSaving(true);
     try {
-      await updateSettings({ notification_sound: !soundEnabled.value });
+      const next = !soundEnabled.value;
+      await updateSettings({ notification_sound: next });
+      if (next) unlockSound();
     } finally {
       setSaving(false);
     }
@@ -152,7 +188,6 @@ export function SettingsPage() {
   async function resetConnections() {
     try {
       await clearAllTunnels();
-      setConfirmReset(false);
       toast.success(t('connections_cleared'));
     } catch (error) {
       toast.error(t('reset_failed', { 0: (error as Error).message }));
@@ -162,146 +197,195 @@ export function SettingsPage() {
   const count = tunnels.value.length;
 
   return (
-    <div class="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div class="mb-3 flex shrink-0 items-center justify-between gap-3">
-        <h1 class="font-serif m-0 text-2xl font-semibold tracking-tight text-text">{t('web_settings_title')}</h1>
-        {saving && <span class="sph-spinner sph-spinner--sm" />}
+    <div class="flex w-full flex-col">
+      <div class="mb-8 flex items-center justify-between gap-3">
+        <h1 class="m-0 text-2xl font-semibold text-text">{t('web_settings_title')}</h1>
+        {saving && <Spinner size="sm" label={t('loading')} />}
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto pb-4">
+      <div>
         {!settingsLoaded.value ? (
           <div class="flex justify-center py-10">
-            <span class="sph-spinner sph-spinner--md" />
+            <Spinner size="md" label={t('loading')} />
           </div>
         ) : (
-          <div class="flex flex-col gap-3">
-            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 0 }}>
-              <header class="px-5 pt-4 pb-2">
-                <h2 class="m-0 text-sm font-semibold text-text">{t('preferences_section')}</h2>
-              </header>
+          <div class="flex flex-col">
+            <Section title={t('preferences_section')}>
+              <Row
+                icon={notificationsEnabled.value ? <Bell size={20} /> : <BellSlash size={20} />}
+                title={t('enable_notifications_web')}
+                description={t('settings_notifications_desc')}
+              >
+                <Toggle
+                  checked={notificationsEnabled.value}
+                  disabled={saving}
+                  label={t('enable_notifications_web')}
+                  onCheckedChange={toggleNotifications}
+                />
+              </Row>
 
-              <div class="border-t border-border-light">
+              <Row
+                icon={soundEnabled.value ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
+                title={t('sound_effects')}
+                description={t('settings_sound_desc')}
+              >
+                <Toggle
+                  checked={soundEnabled.value}
+                  disabled={saving}
+                  label={t('sound_effects')}
+                  onCheckedChange={toggleSound}
+                />
+              </Row>
+
+              {settings.value.autostart_supported && (
                 <Row
-                  icon={notificationsEnabled.value ? <Bell size={17} /> : <BellSlash size={17} />}
-                  title={t('enable_notifications_web')}
-                  description={t('settings_notifications_desc')}
+                  icon={<Power size={20} />}
+                  title={t('autostart_login')}
+                  description={t('settings_autostart_desc')}
                 >
-                  <Switch
-                    checked={notificationsEnabled.value}
+                  <Toggle
+                    checked={settings.value.autostart_enabled}
                     disabled={saving}
-                    label={t('enable_notifications_web')}
-                    onChange={toggleNotifications}
+                    label={t('autostart_login')}
+                    onCheckedChange={toggleAutostart}
                   />
                 </Row>
+              )}
 
-                <Row
-                  icon={soundEnabled.value ? <SpeakerHigh size={17} /> : <SpeakerSlash size={17} />}
-                  title={t('sound_effects')}
-                  description={t('settings_sound_desc')}
-                >
-                  <Switch
-                    checked={soundEnabled.value}
-                    disabled={saving}
-                    label={t('sound_effects')}
-                    onChange={toggleSound}
-                  />
-                </Row>
+              <Row
+                icon={<GlobeHemisphereWest size={20} />}
+                title={t('language_section')}
+                description={t('settings_language_desc')}
+                last
+                wide
+              >
+                <SegmentedControl
+                  ariaLabel={t('language_section')}
+                  size="sm"
+                  options={languageOptions}
+                  value={settings.value.language}
+                  onValueChange={changeLanguage}
+                />
+              </Row>
+            </Section>
 
-                {settings.value.autostart_supported && (
-                  <Row
-                    icon={<Power size={17} />}
-                    title={t('autostart_login')}
-                    description={t('settings_autostart_desc')}
-                  >
-                    <Switch
-                      checked={settings.value.autostart_enabled}
-                      disabled={saving}
-                      label={t('autostart_login')}
-                      onChange={toggleAutostart}
-                    />
-                  </Row>
-                )}
+            <Section
+              title={t('appearance_section')}
+              description={t('match_system')}
+              action={<ThemeModeControl />}
+              bare
+            >
+              <ThemeGrid />
+            </Section>
 
-                <Row
-                  icon={<GlobeHemisphereWest size={17} />}
-                  title={t('language_section')}
-                  description={t('settings_language_desc')}
-                  last
-                >
-                  <SegmentedControl
-                    ariaLabel={t('language_section')}
-                    size="sm"
-                    options={languageOptions}
-                    value={settings.value.language}
-                    onValueChange={changeLanguage}
-                  />
-                </Row>
-              </div>
-            </section>
+            {installedProviders.value && installedProviders.value.length > 0 && (
+              <InstalledProviders providers={installedProviders.value} />
+            )}
 
-            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 1 }}>
-              <header class="px-5 pt-4 pb-2">
-                <h2 class="m-0 text-sm font-semibold text-text">{t('appearance_section')}</h2>
-              </header>
-              <div class="border-t border-border-light pt-2">
-                <ThemeGrid />
-              </div>
-            </section>
-
-            <section class="sph-card ftm-rise" style={{ ['--i' as string]: 2 }}>
-              <header class="px-5 pt-4 pb-2">
-                <h2 class="m-0 text-sm font-semibold text-text">{t('danger_section')}</h2>
-              </header>
-
-              <div class="grid grid-cols-[auto_1fr_auto] items-center gap-3 border-t border-border-light px-5 py-3.5">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-[var(--sph-radius-sm)] bg-status-error/15 text-text-error">
-                  <Trash size={17} />
-                </span>
-                <div class="min-w-0">
-                  <p class="m-0 text-sm font-medium text-text">{t('reset_connections')}</p>
-                  <p class="m-0 text-2xs text-text-muted">{t('reset_connections_desc')}</p>
-                </div>
-                <Button
-                  variant="secondary"
+            <Section title={t('danger_section')}>
+              <Row
+                icon={<Trash size={20} className="text-text-error" />}
+                title={t('reset_connections')}
+                description={t('reset_connections_desc')}
+                last
+              >
+                <HoldButton
+                  variant="danger"
                   size="sm"
                   disabled={count === 0}
-                  onClick={() => setConfirmReset(true)}
+                  holdLabel={t('keep_holding')}
+                  confirmedLabel={t('deleted_all')}
+                  hint={
+                    count === 1
+                      ? t('confirm_reset_body_one')
+                      : t('confirm_reset_body_other', { 0: count })
+                  }
+                  onConfirm={() => void resetConnections()}
                 >
-                  {t('delete')}
-                </Button>
-              </div>
-            </section>
+                  {t('hold_to_delete')}
+                </HoldButton>
+              </Row>
+            </Section>
 
             {version && (
-              <footer class="px-1 text-end font-mono text-2xs text-text-muted">v{version}</footer>
+              <footer class="pt-2 text-end font-mono text-2xs text-text-muted">v{version}</footer>
             )}
           </div>
         )}
       </div>
-
-      <Dialog
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        title={t('confirm_reset_title')}
-        role="alertdialog"
-        closeButton={false}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirmReset(false)}>
-              {t('cancel')}
-            </Button>
-            <Button variant="primary" onClick={resetConnections}>
-              {t('delete')}
-            </Button>
-          </>
-        }
-      >
-        <p class="m-0 text-sm text-text-muted">
-          {count === 1
-            ? t('confirm_reset_body_one')
-            : t('confirm_reset_body_other', { 0: count })}
-        </p>
-      </Dialog>
     </div>
+  );
+}
+
+function providerDescription(provider: InstalledProvider): string {
+  const parts: string[] = [];
+  if (provider.installed) {
+    // ssh-based providers report no version; say nothing rather than "?".
+    if (provider.version) parts.push(t('provider_version', { 0: provider.version }));
+    if (provider.hasUpdate && provider.latest)
+      parts.push(t('provider_latest', { 0: provider.latest }));
+  } else {
+    parts.push(t('provider_not_installed'));
+  }
+  if (provider.source !== 'none') parts.push(t(`providers_source_${provider.source}`));
+  const text = parts.join(' · ');
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
+function InstalledProviders({ providers }: { providers: InstalledProvider[] }) {
+  const progress = installProgress.value;
+
+  return (
+    <Section
+      title={t('installed_providers')}
+      description={t('installed_providers_desc')}
+      action={
+        <Button
+          variant="quiet"
+          size="sm"
+          className="shrink-0 whitespace-nowrap lg:-ms-3"
+          loading={checkingProviders.value}
+          onClick={() => void loadInstalledProviders(true)}
+        >
+          <ArrowClockwise size={16} />
+          {t('providers_recheck')}
+        </Button>
+      }
+    >
+      {providers.map((provider, index) => {
+        const percent = progress[provider.id]?.percent;
+        const external = provider.source === 'path';
+        return (
+          <Row
+            key={provider.id}
+            title={provider.name}
+            description={
+              external && provider.hasUpdate
+                ? `${providerDescription(provider)} · ${t('providers_external_hint', { 0: provider.name, 1: provider.path })}`
+                : providerDescription(provider)
+            }
+            last={index === providers.length - 1}
+          >
+            {provider.updating ? (
+              <Button variant="secondary" size="sm" loading disabled>
+                {t('provider_updating')}
+                {typeof percent === 'number' ? ` ${Math.round(percent)}%` : ''}
+              </Button>
+            ) : canUpdate(provider) ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void updateProvider(provider.id)}
+              >
+                <DownloadSimple size={16} />
+                {provider.source === 'none' ? t('provider_install') : t('provider_update')}
+              </Button>
+            ) : (
+              <span />
+            )}
+          </Row>
+        );
+      })}
+    </Section>
   );
 }
