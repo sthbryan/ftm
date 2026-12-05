@@ -1157,7 +1157,36 @@ input[type="number"]::-webkit-inner-spin-button {
   place-items: center;
 }
 
+/* Dithered halo bleeding past the ring, behind everything on the table.
+ * The canvas is a square box around a round table, so it is clipped to a
+ * circle: the hover ripple can never fill in a square. */
+.ftm-table__halo {
+  position: absolute;
+  inset: -9%;
+  display: block;
+  width: 118%;
+  height: 118%;
+  border-radius: 50%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Dithered felt inside the table top. */
+.ftm-table__felt {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+
 .ftm-table__top {
+  position: relative;
+  overflow: hidden;
   display: flex;
   width: calc(var(--ring) * 1.55);
   aspect-ratio: 1;
@@ -1177,6 +1206,12 @@ input[type="number"]::-webkit-inner-spin-button {
   animation: ftm-ticket-in var(--sph-motion-slow) var(--sph-ease-settle) both;
 }
 
+.ftm-table__top > :not(canvas) {
+  position: relative;
+  z-index: 1;
+}
+
+
 .ftm-table__world {
   max-width: 80%;
   margin: 0;
@@ -1188,11 +1223,46 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ftm-table__clock {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0.25rem 0 0;
   color: var(--sph-text);
   font-family: var(--font-mono);
-  font-size: 1.125rem;
+  font-size: 1.3125rem;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Liveness dot: pulses only while the panel answers; goes dark when stale. */
+.ftm-table__live {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--sph-border);
+}
+
+.ftm-table__live[data-live] {
+  background: var(--sph-success, var(--sph-accent));
+  animation: ftm-live 2.4s var(--sph-ease-standard) infinite;
+}
+
+@keyframes ftm-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftm-table__live[data-live] { animation: none; }
+}
+
+/* Graceful degradation: while the panel is unreachable the table dims and
+ * stops pretending anyone is in or out. */
+.ftm-table[data-stale] .ftm-table__ring {
+  opacity: 0.55;
+  filter: saturate(0.4);
+  transition: opacity var(--sph-motion-normal) var(--sph-ease-standard), filter var(--sph-motion-normal) var(--sph-ease-standard);
 }
 
 .ftm-table__count {
@@ -1211,8 +1281,9 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: -1.125rem 0 0 -1.125rem;
   place-items: center;
   border-radius: 999px;
+  background: color-mix(in srgb, var(--sph-surface-elevated) 45%, transparent);
   box-shadow: inset 0 0 0 1px var(--sph-border);
-  color: var(--sph-text-muted);
+  color: color-mix(in srgb, var(--sph-text-muted) 80%, var(--sph-text));
   transform: rotate(var(--angle)) translateX(calc(var(--ring) + 0.25rem)) rotate(calc(var(--angle) * -1));
   transition:
     background-color var(--sph-motion-normal) var(--sph-ease-standard),
@@ -1220,7 +1291,7 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ftm-table__seat[data-taken] {
-  background: color-mix(in srgb, var(--sph-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--sph-accent) 32%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sph-accent) 55%, transparent);
   color: var(--sph-accent-strong);
   animation: ftm-seat-take var(--sph-motion-slow) var(--sph-ease-spring) both;
@@ -1255,7 +1326,9 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .ftm-table__gm {
   background: var(--sph-accent);
-  box-shadow: none;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sph-accent) 60%, transparent),
+    0 0 28px color-mix(in srgb, var(--sph-accent) 45%, transparent);
   color: var(--sph-on-accent);
 }
 
@@ -1742,4 +1815,90 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .ftm-nudge-action.sph-button {
   color: var(--sph-accent-strong);
+}
+
+/* The first table, as three numbered steps: a GM who has never opened one
+ * reads down the list instead of asking what to do first. */
+.ftm-steps {
+  display: grid;
+  width: 100%;
+  max-width: 30rem;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.ftm-steps__item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--sph-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ftm-steps__item[data-current] {
+  color: var(--sph-text);
+}
+
+.ftm-steps__number {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--sph-border);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.ftm-steps__item[data-current] .ftm-steps__number {
+  background: color-mix(in srgb, var(--sph-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sph-accent) 55%, transparent);
+  color: var(--sph-accent-strong);
+}
+
+/* Progressive disclosure: the port, the provider and editing stay closed
+ * until someone needs them. */
+.ftm-details {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+.ftm-details > summary {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--sph-radius-sm);
+  color: var(--sph-text-muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ftm-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ftm-details > summary:hover {
+  color: var(--sph-text);
+}
+
+.ftm-details__body {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  padding-top: 0.5rem;
+}
+
+/* The next step, in one sentence, under the state it answers. */
+.ftm-ticket__hint {
+  max-width: 34ch;
+  margin: 0.375rem 0 0;
+  color: var(--sph-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-wrap: pretty;
 }
