@@ -24,7 +24,12 @@ import { attempt } from './shared';
 
 /**
  * Moment one. The world about to be opened, whether Foundry answers on its
- * port, and one large action. The presets sit under it.
+ * port, and one large action. Everything technical (the port, the provider,
+ * editing the connection) sits behind Details, so a GM who doesn't care about
+ * it never sees it: progressive disclosure, one action per screen.
+ *
+ * When Foundry isn't answering, the ticket says so in plain words and what to
+ * do next, because information scent beats a diagnosis nobody can act on.
  */
 export function ReadyMoment({
   tunnel,
@@ -52,6 +57,26 @@ export function ReadyMoment({
           </h1>
           <p class="m-0 mt-2 max-w-[44ch] text-sm text-text-muted">{t('ready_empty_body')}</p>
         </div>
+        <ol class="ftm-steps">
+          <li class="ftm-steps__item" data-current="">
+            <span class="ftm-steps__number" aria-hidden="true">
+              1
+            </span>
+            {t('step_foundry')}
+          </li>
+          <li class="ftm-steps__item">
+            <span class="ftm-steps__number" aria-hidden="true">
+              2
+            </span>
+            {t('step_open_table')}
+          </li>
+          <li class="ftm-steps__item">
+            <span class="ftm-steps__number" aria-hidden="true">
+              3
+            </span>
+            {t('step_send_link')}
+          </li>
+        </ol>
         <Button variant="primary" size="lg" className="ftm-hero-action" onClick={onCreate}>
           <Plus size={20} weight="bold" />
           {t('new_connection_action')}
@@ -82,13 +107,23 @@ export function ReadyMoment({
   // it sits on the setup screen with no world launched (players can't join).
   const status = check === 'answers' ? worldOn(tunnel.port) : undefined;
   const setupScreen = status?.version !== undefined && !status.active;
-  const foundryLine = elsewhere
-    ? t('foundry_elsewhere', { port: elsewhere, expected: tunnel.port })
+  const state = elsewhere
+    ? t('foundry_elsewhere', { port: elsewhere })
     : status?.active && status.world
-      ? t('foundry_world', { world: worldTitle(status.world), port: tunnel.port })
+      ? t('foundry_world', { world: worldTitle(status.world) })
       : setupScreen
-        ? t('foundry_setup', { port: tunnel.port })
-        : t(`foundry_${check}`, { port: tunnel.port });
+        ? t('foundry_setup')
+        : t(`foundry_${check}`);
+  // What the GM can do about it here, in one sentence, or nothing.
+  const nextStep = elsewhere
+    ? ''
+    : check === 'answers'
+      ? setupScreen
+        ? t('foundry_setup_step')
+        : ''
+      : check === 'other'
+        ? t('foundry_other_step')
+        : t('foundry_silent_step');
 
   return (
     <section class="ftm-moment" aria-labelledby="ready-title">
@@ -96,26 +131,18 @@ export function ReadyMoment({
         label={tunnel.name}
         state="ready"
         stub={
-          <>
-            <span class="ftm-ticket__label">{t('port_label')}</span>
-            <span class="ftm-ticket__seat">{tunnel.port}</span>
-            <span class="ftm-ticket__label inline-flex items-center gap-1.5">
-              <span class="ftm-dot" data-check={setupScreen ? 'silent' : check} aria-hidden="true" />
-              Foundry
-            </span>
-          </>
+          <span class="ftm-ticket__label inline-flex items-center gap-1.5">
+            <span class="ftm-dot" data-check={setupScreen ? 'silent' : check} aria-hidden="true" />
+            Foundry
+          </span>
         }
       >
-        <p class="ftm-ticket__eyebrow">
-          <ProviderIcon provider={tunnel.provider} />
-          {t(`provider_note_${tunnel.provider}`)}
-        </p>
         <h1 id="ready-title" class="ftm-ticket__world">
           {tunnel.name}
         </h1>
         <p class="ftm-ticket__facts" aria-live="polite">
           <span class="ftm-dot" data-check={setupScreen ? 'silent' : check} aria-hidden="true" />
-          <span class={check === 'answers' && !setupScreen ? 'text-text' : ''}>{foundryLine}</span>
+          <span class={check === 'answers' && !setupScreen ? 'text-text' : ''}>{state}</span>
           {elsewhere !== undefined && (
             <Button variant="secondary" size="sm" onClick={() => void usePort(elsewhere)}>
               {t('foundry_use_port', { port: elsewhere })}
@@ -131,17 +158,32 @@ export function ReadyMoment({
             />
           )}
         </p>
+        {nextStep && <p class="ftm-ticket__hint">{nextStep}</p>}
         <div class="ftm-ticket__actions">
           <Button variant="primary" size="lg" loading={busy} onClick={open}>
             <DoorOpen size={18} />
             {t('open_table')}
           </Button>
-          <Button variant="quiet" size="lg" onClick={() => onEdit(tunnel.id)}>
-            <PencilSimple size={18} />
+        </div>
+      </Ticket>
+
+      <details class="ftm-details">
+        <summary>{t('details')}</summary>
+        <div class="ftm-details__body">
+          <p class="m-0 flex items-center gap-2 text-xs text-text-muted">
+            {t('port_label')}
+            <span class="font-mono tabular-nums text-text">{tunnel.port}</span>
+          </p>
+          <p class="m-0 flex items-center gap-2 text-xs text-text-muted">
+            <ProviderIcon provider={tunnel.provider} />
+            {t(`provider_note_${tunnel.provider}`)}
+          </p>
+          <Button variant="quiet" size="sm" onClick={() => onEdit(tunnel.id)}>
+            <PencilSimple size={16} />
             {t('edit_connection')}
           </Button>
         </div>
-      </Ticket>
+      </details>
     </section>
   );
 }
