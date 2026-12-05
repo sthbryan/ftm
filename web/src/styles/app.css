@@ -661,6 +661,15 @@ input[type="number"]::-webkit-inner-spin-button {
   outline: none;
 }
 
+/* A secondary button's only edge is its 1px border, and the border token sits
+ * at 1.62:1 on the ticket in dark and 1.25:1 in light: under the 3:1 a control
+ * outline needs. Half text over the surface measures 3.67:1 and 3.46:1. Scoped
+ * to the moment action rows so every other secondary button keeps the quieter
+ * Sephiro border. */
+.ftm-ticket__actions .sph-button[data-variant="secondary"] {
+  border-color: color-mix(in srgb, var(--sph-text) 50%, var(--sph-surface));
+}
+
 .ftm-ticket__facts {
   display: flex;
   flex-wrap: wrap;
