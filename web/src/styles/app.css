@@ -1871,6 +1871,23 @@ input[type="number"]::-webkit-inner-spin-button {
   display: none;
 }
 
+/* A trigger that opens has to look like one: a caret, not plain text. */
+.ftm-details > summary::after {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-inline-start: 0.4375rem;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--sph-motion-fast) var(--sph-ease-standard);
+}
+
+.ftm-details[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
 .ftm-details > summary:hover {
   color: var(--sph-text);
 }
@@ -1897,6 +1914,40 @@ input[type="number"]::-webkit-inner-spin-button {
   gap: 0.5rem;
   color: var(--sph-text);
   font-size: var(--text-sm);
+}
+
+.ftm-compose__note {
+  margin: 0.5rem 0 0;
+  padding: 0 1rem 0.875rem;
+  color: var(--sph-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}
+
+/* Settings keeps downloads and destructive resets one level down */
+.ftm-settings-advanced {
+  max-width: none;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border-light);
+  text-align: left;
+}
+
+.ftm-settings-advanced > summary {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--sph-text);
+}
+
+.ftm-settings-advanced__desc {
+  margin: 0.25rem 0 0;
+  color: var(--sph-text-muted);
+  font-size: var(--text-xs);
+}
+
+.ftm-settings-advanced__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.5rem;
 }
 
 /* The next step, in one sentence, under the state it answers. */

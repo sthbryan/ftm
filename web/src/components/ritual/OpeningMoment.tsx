@@ -56,6 +56,7 @@ export function OpeningMoment({ tunnel }: { tunnel: Tunnel }) {
               <span class="shrink-0 font-mono text-2xs tabular-nums">{percent}%</span>
             )}
           </div>
+          <p class="m-0 mt-1.5 text-2xs text-text-muted">{t('opening_keep_playing')}</p>
         </div>
         <div class="ftm-ticket__actions">
           <Button variant="quiet" loading={busy} onClick={cancel}>

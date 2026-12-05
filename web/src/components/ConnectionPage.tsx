@@ -26,13 +26,6 @@ import { ProviderIcon } from './ritual/ProviderIcon';
 
 const DEFAULT_PORT = 30000;
 
-/**
- * Which providers download something the first time. That is the one fact that
- * changes the choice for a GM in a hurry, so it is the only one shown; limits
- * and HTTPS live in the provider's own note.
- */
-const DOWNLOADS_ONCE = new Set(['cloudflared', 'tunnelmole', 'pinggy', 'bore']);
-
 function leave() {
   navigate('/');
 }
@@ -171,14 +164,9 @@ function ConnectionForm({ editId }: { editId: string | null }) {
   const providerOptions = providers.value.map((option) => ({
     value: option.id,
     label: (
-      <span class="ftm-prov">
-        <span class="ftm-prov__name">
-          <ProviderIcon provider={option.id} />
-          <span>{option.name}</span>
-        </span>
-        {DOWNLOADS_ONCE.has(option.id) && (
-          <span class="ftm-prov__fact">{t('provider_download_once')}</span>
-        )}
+      <span class="ftm-prov__name">
+        <ProviderIcon provider={option.id} />
+        <span>{option.name}</span>
       </span>
     ),
     description: t(`provider_note_${option.id}`),
@@ -295,6 +283,7 @@ function ConnectionForm({ editId }: { editId: string | null }) {
             onValueChange={setProvider}
             className="ftm-provider-table"
           />
+          <p class="ftm-compose__note">{t('provider_install_note')}</p>
         </div>
       </form>
     </section>

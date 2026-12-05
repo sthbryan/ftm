@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
 import { Card } from '@zovaris/sephiro/card';
 import { Link } from '@zovaris/sephiro/link';
@@ -10,8 +11,11 @@ export function UpdateBanner() {
   const info = updateInfo.value;
   const applying = updateApplying.value;
   const error = updateError.value;
+  // An update can wait for the next session: one banner shouldn't outstay it.
+  const [dismissed, setDismissed] = useState(false);
 
   if (!info?.hasUpdate && !error) return null;
+  if (dismissed && !error) return null;
 
   const selfUpdatable = info?.method === 'self';
 
@@ -42,6 +46,10 @@ export function UpdateBanner() {
             <Link href={info.releaseUrl} variant="muted" external className="text-2xs">
               {t('update_web_notes')}
             </Link>
+
+            <Button variant="quiet" size="sm" onClick={() => setDismissed(true)}>
+              {t('update_later')}
+            </Button>
 
             {applying ? (
               <span class="text-2xs text-text-muted">{t('update_web_restart')}</span>

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
-import { IconAction } from '@/components/IconAction';
 import { ArrowClockwise, DoorOpen, PencilSimple, Plus } from '@phosphor-icons/react';
 import { foundryCheck } from '@/lib/ritual';
 import { unlockSound } from '@/lib/sound';
@@ -149,13 +148,15 @@ export function ReadyMoment({
             </Button>
           )}
           {check !== 'answers' && elsewhere === undefined && (
-            <IconAction
-              label={t('foundry_recheck')}
+            <Button
+              variant="quiet"
               size="sm"
               loading={checkingPorts.value}
-              icon={<ArrowClockwise size={14} />}
               onClick={() => void checkFoundry(tunnel.port)}
-            />
+            >
+              <ArrowClockwise size={14} />
+              {t('foundry_recheck')}
+            </Button>
           )}
         </p>
         {nextStep && <p class="ftm-ticket__hint">{nextStep}</p>}
