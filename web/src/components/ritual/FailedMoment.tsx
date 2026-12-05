@@ -8,8 +8,9 @@ import { startTunnel } from '@/lib/stores/tunnels';
 import { providerErrorHint } from '@/lib/utils/providerError';
 import { copyText } from '@/lib/utils/clipboard';
 import type { Tunnel } from '@/lib/types';
-import { attempt } from './shared';
+
 import { AsciiDie } from './AsciiDie';
+import { useMomentFocus } from './useMomentFocus';
 
 /**
  * When opening fails: what went wrong in plain words first, the raw error
@@ -19,6 +20,7 @@ import { AsciiDie } from './AsciiDie';
  */
 export function FailedMoment({ tunnel, onEdit }: { tunnel: Tunnel; onEdit: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const title = useMomentFocus<HTMLHeadingElement>();
   const hint = providerErrorHint(tunnel.errorMessage);
   const problem = [tunnel.name, hint ? t(hint) : '', tunnel.errorMessage ?? '']
     .filter(Boolean)
@@ -27,7 +29,12 @@ export function FailedMoment({ tunnel, onEdit }: { tunnel: Tunnel; onEdit: (id: 
   async function retry() {
     unlockSound();
     setBusy(true);
-    await attempt(() => startTunnel(tunnel.id));
+    // The raw error goes to Technical details; the toast stays in plain words.
+    try {
+      await startTunnel(tunnel.id);
+    } catch {
+      toast.error(t('open_failed'));
+    }
     setBusy(false);
   }
 
@@ -40,10 +47,10 @@ export function FailedMoment({ tunnel, onEdit }: { tunnel: Tunnel; onEdit: (id: 
     <section class="ftm-moment" aria-labelledby="failed-title">
       <AsciiDie mode="one" />
       <div class="flex max-w-full flex-col items-center">
-        <h1 id="failed-title" class="ftm-title">
+        <h1 ref={title} id="failed-title" class="ftm-title" tabIndex={-1}>
           {tunnel.name}
         </h1>
-        <p class="m-0 mt-2 flex items-center gap-2 text-sm text-text" role="status">
+        <p class="m-0 mt-2 flex max-w-[46ch] items-center justify-center gap-2 text-sm text-text" role="status">
           <span class="ftm-dot" data-check="failed" aria-hidden="true" />
           {hint ? t(hint) : t('hero_failed')}
         </p>

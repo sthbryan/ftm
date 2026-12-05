@@ -17,6 +17,7 @@ import { DecodeText } from '../DecodeText';
 import { copyInvite, copyLink, copyQr, displayUrl, openLink } from './shared';
 import { Ticket } from './Ticket';
 import { AsciiDie } from './AsciiDie';
+import { useMomentFocus } from './useMomentFocus';
 
 /**
  * Moment three. The link and its QR at poster size, so the GM can read it out,
@@ -29,6 +30,7 @@ import { AsciiDie } from './AsciiDie';
  */
 export function InviteMoment({ tunnel }: { tunnel: Tunnel }) {
   useEffect(() => useClock(), []);
+  const title = useMomentFocus<HTMLHeadingElement>();
   const [busy, setBusy] = useState(false);
   // The die from the opening lands on a 20 before the QR develops in its place.
   const [landed, setLanded] = useState(false);
@@ -87,7 +89,7 @@ export function InviteMoment({ tunnel }: { tunnel: Tunnel }) {
           <span class="ftm-dot" data-check="answers" aria-hidden="true" />
           {t('invite_title')}
         </p>
-        <h1 id="invite-title" class="ftm-ticket__world">
+        <h1 ref={title} id="invite-title" class="ftm-ticket__world" tabIndex={-1}>
           {tunnel.name}
         </h1>
         <p class="ftm-url" title={url}>

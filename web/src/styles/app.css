@@ -677,6 +677,15 @@ input[type="number"]::-webkit-inner-spin-button {
   font-size: var(--text-2xs);
 }
 
+/* What the stub says while there is no link to print on it yet. */
+.ftm-ticket__note {
+  max-width: 26ch;
+  color: var(--sph-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.45;
+  text-align: center;
+}
+
 /* The port, printed like a seat number. */
 .ftm-ticket__seat {
   font-family: var(--font-mono);

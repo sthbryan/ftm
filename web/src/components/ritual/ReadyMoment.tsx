@@ -14,12 +14,14 @@ import {
   worldTitle,
 } from '@/lib/stores/foundry';
 import { t } from '@/lib/stores/i18n';
+import { toast } from '@/lib/stores/toast';
 import { startTunnel, updateTunnel } from '@/lib/stores/tunnels';
 import type { Tunnel } from '@/lib/types';
 import { ProviderIcon } from './ProviderIcon';
 import { Ticket } from './Ticket';
 import { AsciiDie } from './AsciiDie';
 import { attempt } from './shared';
+import { useMomentFocus } from './useMomentFocus';
 
 /**
  * Moment one. The world about to be opened, whether Foundry answers on its
@@ -40,6 +42,7 @@ export function ReadyMoment({
   onEdit: (id: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const title = useMomentFocus<HTMLHeadingElement>();
 
   useEffect(() => {
     watchPort(tunnel?.port);
@@ -51,7 +54,7 @@ export function ReadyMoment({
       <section class="ftm-moment" aria-labelledby="ready-title">
         <AsciiDie mode="idle" />
         <div>
-          <h1 id="ready-title" class="ftm-title">
+          <h1 ref={title} id="ready-title" class="ftm-title" tabIndex={-1}>
             {t('ready_empty_title')}
           </h1>
           <p class="m-0 mt-2 max-w-[44ch] text-sm text-text-muted">{t('ready_empty_body')}</p>
@@ -98,7 +101,13 @@ export function ReadyMoment({
     if (!tunnel) return;
     unlockSound();
     setBusy(true);
-    await attempt(() => startTunnel(tunnel.id));
+    // The failed moment explains what happened; a raw provider error here would
+    // only be noise over it.
+    try {
+      await startTunnel(tunnel.id);
+    } catch {
+      toast.error(t('open_failed'));
+    }
     setBusy(false);
   }
 
@@ -130,13 +139,16 @@ export function ReadyMoment({
         label={tunnel.name}
         state="ready"
         stub={
-          <span class="ftm-ticket__label inline-flex items-center gap-1.5">
-            <span class="ftm-dot" data-check={setupScreen ? 'silent' : check} aria-hidden="true" />
-            Foundry
-          </span>
+          <>
+            <span class="ftm-ticket__label inline-flex items-center gap-1.5">
+              <span class="ftm-dot" data-check={setupScreen ? 'silent' : check} aria-hidden="true" />
+              Foundry
+            </span>
+            <span class="ftm-ticket__note">{t('ticket_no_link_yet')}</span>
+          </>
         }
       >
-        <h1 id="ready-title" class="ftm-ticket__world">
+        <h1 ref={title} id="ready-title" class="ftm-ticket__world" tabIndex={-1}>
           {tunnel.name}
         </h1>
         <p class="ftm-ticket__facts" aria-live="polite">
