@@ -500,3 +500,29 @@ header .dither-field {
 
 /* Live state on a row is signalled by the dither-live ping + success halo
    + badge; no extra infinite fringe (redundant motion). */
+
+/* Dithered primary buttons (dither-kit): a halftone wash blooms in on
+   hover — one-shot feedback, never an infinite loop. */
+.sph-button[data-variant="primary"] {
+  position: relative;
+}
+
+.sph-button[data-variant="primary"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.3) 1px, transparent 1.5px);
+  background-size: 5px 5px;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease-out);
+}
+
+.sph-button[data-variant="primary"]:hover::after {
+  opacity: 1;
+}
+
+.sph-button[data-variant="primary"]:active::after {
+  opacity: 0.55;
+}
