@@ -5,7 +5,6 @@ import { Reveal } from '@zovaris/sephiro/reveal';
 import { Spinner } from '@zovaris/sephiro/spinner';
 import { ArrowsClockwise, Plugs } from '@phosphor-icons/react';
 import { retryTunnels, tunnels, tunnelsError, tunnelsLoading } from '@/lib/stores/tunnels';
-import { selectIntent } from '@/lib/stores/ui';
 import { arrange } from '@/lib/ritual';
 import { playersOf } from '@/lib/stores/players';
 import { invited, selectedPreset, watchSession } from '@/lib/stores/ritual';
@@ -49,13 +48,6 @@ export function Dashboard() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const focused = view.strips.find((tunnel) => tunnel.id === focusId) ?? view.strips[0];
   const several = view.strips.length > 1;
-
-  useEffect(() => {
-    const id = selectIntent.value;
-    if (!id) return;
-    selectedPreset.value = id;
-    selectIntent.value = null;
-  }, [selectIntent.value]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
