@@ -818,7 +818,10 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ftm-braille__rest {
-  color: var(--sph-border-strong);
+  /* The empty cells are the whole track of a control: at the border token
+   * (2.9:1) they vanish beside the filled cells and the percentage looks
+   * detached from the bar, so this sits a step lighter, near 4.5:1. */
+  color: color-mix(in srgb, var(--sph-text-muted) 42%, var(--sph-border-strong));
 }
 
 @keyframes ftm-ticket-in {
