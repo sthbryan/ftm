@@ -6,9 +6,9 @@ import { Input } from '@zovaris/sephiro/input';
 import { NumberInput } from '@zovaris/sephiro/number-input';
 import { RadioGroup } from '@zovaris/sephiro/radio-group';
 import { Spinner } from '@zovaris/sephiro/spinner';
-import { ArrowLeft, Check, Minus, Sparkle } from '@phosphor-icons/react';
+import { ArrowLeft, Sparkle } from '@phosphor-icons/react';
 import { IconAction } from '@/components/IconAction';
-import { busyPorts, checkFoundry } from '@/lib/stores/foundry';
+import { busyPorts, checkFoundry, worldOn, worldTitle } from '@/lib/stores/foundry';
 import { t } from '@/lib/stores/i18n';
 import { detectPort, providers } from '@/lib/stores/providers';
 import { selectedPreset } from '@/lib/stores/ritual';
@@ -27,18 +27,11 @@ import { ProviderIcon } from './ritual/ProviderIcon';
 const DEFAULT_PORT = 30000;
 
 /**
- * What each provider allows, for the comparison next to the sentence. The API
- * only names providers; these facts change with the providers themselves, so
- * they live beside their descriptions.
+ * Which providers download something the first time. That is the one fact that
+ * changes the choice for a GM in a hurry, so it is the only one shown; limits
+ * and HTTPS live in the provider's own note.
  */
-const PROVIDER_FACTS: Record<string, { limit: 'none' | '60'; download: boolean; https: boolean }> = {
-  cloudflared: { limit: 'none', download: true, https: true },
-  tunnelmole: { limit: 'none', download: true, https: true },
-  localhostrun: { limit: 'none', download: false, https: true },
-  serveo: { limit: 'none', download: false, https: true },
-  pinggy: { limit: '60', download: true, https: true },
-  bore: { limit: 'none', download: true, https: false },
-};
+const DOWNLOADS_ONCE = new Set(['cloudflared', 'tunnelmole', 'pinggy', 'bore']);
 
 function leave() {
   navigate('/');
@@ -71,6 +64,12 @@ function Missing() {
   return null;
 }
 
+/**
+ * One sentence to fill in: open this world, from Foundry on this computer,
+ * through this provider. The name is pre-filled with the world that is
+ * running, so most GMs never type it; the Foundry port sits behind Details,
+ * because it is the one number nobody knows and the page can find it itself.
+ */
 function ConnectionForm({ editId }: { editId: string | null }) {
   const isEdit = editId !== null;
   const initial = editId ? getTunnel(editId) : undefined;
@@ -80,13 +79,28 @@ function ConnectionForm({ editId }: { editId: string | null }) {
   const [port, setPort] = useState<number | null>(initial?.port ?? DEFAULT_PORT);
   const [suggested, setSuggested] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
-    void checkFoundry();
-    void detectPort().then((found) => {
+    let cancelled = false;
+    void (async () => {
+      await checkFoundry();
+      const found = await detectPort();
+      if (cancelled || isEdit) return;
       setSuggested(found);
-      if (!isEdit) setPort(found);
-    });
+      // Keep 30000 when nothing answers: Foundry may open after this page.
+      if (found !== null) setPort(found);
+      // Name it after the world that is running, so the GM types nothing.
+      const world = found ? worldOn(found) : undefined;
+      if (world?.active && world.world) {
+        const title = worldTitle(world.world);
+        setName((current) => current || title);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isEdit]);
 
   useEffect(() => {
@@ -105,12 +119,20 @@ function ConnectionForm({ editId }: { editId: string | null }) {
   const foundryOnSuggested =
     suggested !== null && (busyPorts.value ?? []).includes(suggested) && suggested !== port;
   const portValid = port !== null && port >= 1 && port <= 65535;
+  const nameMissing = !name.trim();
 
   async function submit(event: Event) {
     event.preventDefault();
-    if (submitting || !portValid || !name.trim()) return;
-    setSubmitting(true);
+    if (submitting) return;
+    setTried(true);
+    // Say why instead of leaving a disabled button with no reason on it.
+    if (!portValid) {
+      setDetailsOpen(true);
+      return;
+    }
+    if (nameMissing) return;
 
+    setSubmitting(true);
     const data = { name: name.trim(), provider, localPort: port as number };
     try {
       if (editId) {
@@ -146,36 +168,21 @@ function ConnectionForm({ editId }: { editId: string | null }) {
 
   const providerName = providers.value.find((option) => option.id === provider)?.name ?? provider;
 
-  const providerOptions = providers.value.map((option) => {
-    const facts = PROVIDER_FACTS[option.id];
-    return {
-      value: option.id,
-      label: (
-        <span class="ftm-prov">
-          <span class="ftm-prov__name">
-            <ProviderIcon provider={option.id} />
-            <span>{option.name}</span>
-          </span>
-          {facts && (
-            <>
-              <span class="ftm-prov__fact">{t(`provider_limit_${facts.limit}`)}</span>
-              <span class="ftm-prov__fact">
-                {facts.download ? t('provider_download_once') : t('provider_download_none')}
-              </span>
-              <span class="ftm-prov__fact" data-good={facts.https ? '' : undefined}>
-                {facts.https ? (
-                  <Check size={14} aria-label={t('provider_https_yes')} />
-                ) : (
-                  <Minus size={14} aria-label={t('provider_https_no')} />
-                )}
-              </span>
-            </>
-          )}
+  const providerOptions = providers.value.map((option) => ({
+    value: option.id,
+    label: (
+      <span class="ftm-prov">
+        <span class="ftm-prov__name">
+          <ProviderIcon provider={option.id} />
+          <span>{option.name}</span>
         </span>
-      ),
-      description: t(`provider_note_${option.id}`),
-    };
-  });
+        {DOWNLOADS_ONCE.has(option.id) && (
+          <span class="ftm-prov__fact">{t('provider_download_once')}</span>
+        )}
+      </span>
+    ),
+    description: t(`provider_note_${option.id}`),
+  }));
 
   return (
     <section class="ftm-page" aria-labelledby="connection-title">
@@ -206,23 +213,14 @@ function ConnectionForm({ editId }: { editId: string | null }) {
               placeholder={t('tunnel_name_hint')}
               onInput={(event) => setName((event.target as HTMLInputElement).value)}
             />{' '}
-            {t('sentence_port')}{' '}
-            <NumberInput
-              id="conn-port"
-              className="ftm-slot ftm-slot--port"
-              value={port}
-              min={1}
-              max={65535}
-              step={1}
-              format={{ useGrouping: false }}
-              invalid={!portValid}
-              label={t('local_port')}
-              onValueChange={setPort}
-            />{' '}
-            {t('sentence_using')} <strong class="ftm-sentence__provider">{providerName}</strong>
+            {t('sentence_port')} {t('sentence_using')}{' '}
+            <strong class="ftm-sentence__provider">{providerName}</strong>
           </p>
 
           <div class="ftm-compose__hints">
+            {tried && nameMissing && (
+              <FieldMessage variant="error">{t('name_required')}</FieldMessage>
+            )}
             {!portValid && <FieldMessage variant="error">{t('port_invalid')}</FieldMessage>}
             {foundryOnSuggested && (
               <Button variant="secondary" size="sm" onClick={() => setPort(suggested)}>
@@ -231,8 +229,33 @@ function ConnectionForm({ editId }: { editId: string | null }) {
               </Button>
             )}
             <p class="m-0">{t('form_tips_name')}</p>
-            <p class="m-0">{t('form_tips_port')}</p>
+            <p class="m-0">{t('form_tips_provider')}</p>
           </div>
+
+          <details
+            class="ftm-details ftm-compose__details"
+            open={detailsOpen}
+            onToggle={(event) => setDetailsOpen((event.target as HTMLDetailsElement).open)}
+          >
+            <summary>{t('details')}</summary>
+            <div class="ftm-details__body">
+              <label class="ftm-compose__field">
+                <span>{t('local_port')}</span>
+                <NumberInput
+                  id="conn-port"
+                  value={port}
+                  min={1}
+                  max={65535}
+                  step={1}
+                  format={{ useGrouping: false }}
+                  invalid={!portValid}
+                  label={t('local_port')}
+                  onValueChange={setPort}
+                />
+              </label>
+              <p class="m-0 text-xs text-text-muted">{t('form_tips_port')}</p>
+            </div>
+          </details>
 
           <div class="ftm-compose__actions">
             <Button
@@ -240,7 +263,7 @@ function ConnectionForm({ editId }: { editId: string | null }) {
               size="lg"
               type="submit"
               loading={submitting}
-              disabled={!portValid || !name.trim()}
+              disabled={!portValid || nameMissing}
             >
               {isEdit ? t('save') : t('create_connection')}
             </Button>
@@ -264,16 +287,9 @@ function ConnectionForm({ editId }: { editId: string | null }) {
         </div>
 
         <div class="ftm-compose__providers">
-          <div class="ftm-prov ftm-prov--head" aria-hidden="true">
-            <span>{t('provider_label')}</span>
-            <span>{t('provider_col_limit')}</span>
-            <span>{t('provider_col_download')}</span>
-            <span>{t('provider_col_https')}</span>
-          </div>
           <RadioGroup
             name="provider"
             label={t('provider_label')}
-            description={t('form_tips_provider')}
             value={provider}
             options={providerOptions}
             onValueChange={setProvider}

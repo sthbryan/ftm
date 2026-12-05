@@ -18,8 +18,6 @@ var dynamicKeyFamilies = map[string][]string{
 	"foundry_": {"answers", "other", "silent", "unknown"}, // web/src/lib/ritual.ts FoundryCheck
 	// ConnectionPage provider cards; the ids /api/providers returns.
 	"provider_note_": {"cloudflared", "tunnelmole", "localhostrun", "serveo", "pinggy", "bore"},
-	// ConnectionPage provider table, PROVIDER_FACTS limit.
-	"provider_limit_": {"none", "60"},
 	"lang_":           {LangEN, LangES, LangPT}, // SettingsPage language picker
 	// SettingsPage provider rows; process.BinarySource ("none" is skipped there).
 	"providers_source_": {"bundled", "path", "system", "none"},
