@@ -212,6 +212,21 @@ export function SettingsPage() {
           <div class="flex flex-col">
             <Section title={t('preferences_section')}>
               <Row
+                icon={<GlobeHemisphereWest size={20} />}
+                title={t('language_section')}
+                description={t('settings_language_desc')}
+                wide
+              >
+                <SegmentedControl
+                  ariaLabel={t('language_section')}
+                  size="sm"
+                  options={languageOptions}
+                  value={settings.value.language}
+                  onValueChange={changeLanguage}
+                />
+              </Row>
+
+              <Row
                 icon={notificationsEnabled.value ? <Bell size={20} /> : <BellSlash size={20} />}
                 title={t('enable_notifications_web')}
                 description={t('settings_notifications_desc')}
@@ -228,6 +243,7 @@ export function SettingsPage() {
                 icon={soundEnabled.value ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
                 title={t('sound_effects')}
                 description={t('settings_sound_desc')}
+                last={!settings.value.autostart_supported}
               >
                 <Toggle
                   checked={soundEnabled.value}
@@ -242,6 +258,7 @@ export function SettingsPage() {
                   icon={<Power size={20} />}
                   title={t('autostart_login')}
                   description={t('settings_autostart_desc')}
+                  last
                 >
                   <Toggle
                     checked={settings.value.autostart_enabled}
@@ -252,21 +269,6 @@ export function SettingsPage() {
                 </Row>
               )}
 
-              <Row
-                icon={<GlobeHemisphereWest size={20} />}
-                title={t('language_section')}
-                description={t('settings_language_desc')}
-                last
-                wide
-              >
-                <SegmentedControl
-                  ariaLabel={t('language_section')}
-                  size="sm"
-                  options={languageOptions}
-                  value={settings.value.language}
-                  onValueChange={changeLanguage}
-                />
-              </Row>
             </Section>
 
             <Section
@@ -278,6 +280,10 @@ export function SettingsPage() {
               <ThemeGrid />
             </Section>
 
+            <details class="ftm-details ftm-settings-advanced">
+              <summary>{t('advanced_section')}</summary>
+              <p class="ftm-settings-advanced__desc">{t('advanced_desc')}</p>
+              <div class="ftm-settings-advanced__body">
             {installedProviders.value && installedProviders.value.length > 0 && (
               <InstalledProviders providers={installedProviders.value} />
             )}
@@ -306,6 +312,8 @@ export function SettingsPage() {
                 </HoldButton>
               </Row>
             </Section>
+              </div>
+            </details>
 
             {version && (
               <footer class="pt-2 text-end font-mono text-2xs text-text-muted">v{version}</footer>
