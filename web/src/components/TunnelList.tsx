@@ -86,7 +86,7 @@ export function TunnelList({ selectedId, onSelect, onCreate, onEdit, onDelete }:
         </div>
       )}
 
-      <div class="min-h-0 flex-1 overflow-y-auto p-2">
+      <div class="max-h-[20rem] min-h-0 overflow-y-auto p-2">
         {tunnelsLoading.value ? (
           <div class="flex flex-col items-center justify-center gap-3 py-12">
             <DitherSpinner size={36} />

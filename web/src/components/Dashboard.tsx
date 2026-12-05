@@ -85,31 +85,33 @@ export function Dashboard() {
   }
 
   return (
-    <div class="flex h-full min-h-0 flex-col gap-3">
+    <div class="flex h-full min-h-0 flex-col gap-3 overflow-y-auto pb-1">
       <UpdateBanner />
+
+      {/* Hero first: the selected world dominates (Raycast pattern — one
+          obvious action, copy the invite link). Stats and the world list
+          are secondary bento below, not equal-weight dashboard tiles. */}
+      <TunnelDetail
+        tunnel={selected}
+        onEdit={(id) => {
+          setEditingId(id);
+          setFormOpen(true);
+        }}
+        onDelete={setPendingDelete}
+      />
+
       <StatStrip />
 
-      <div class="grid min-h-0 flex-1 gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_23rem] lg:overflow-hidden">
-        <TunnelList
-          selectedId={selected?.id ?? null}
-          onSelect={setSelectedId}
-          onCreate={openCreate}
-          onEdit={(id) => {
-            setEditingId(id);
-            setFormOpen(true);
-          }}
-          onDelete={setPendingDelete}
-        />
-
-        <TunnelDetail
-          tunnel={selected}
-          onEdit={(id) => {
-            setEditingId(id);
-            setFormOpen(true);
-          }}
-          onDelete={setPendingDelete}
-        />
-      </div>
+      <TunnelList
+        selectedId={selected?.id ?? null}
+        onSelect={setSelectedId}
+        onCreate={openCreate}
+        onEdit={(id) => {
+          setEditingId(id);
+          setFormOpen(true);
+        }}
+        onDelete={setPendingDelete}
+      />
 
       <NotificationPrompt />
 

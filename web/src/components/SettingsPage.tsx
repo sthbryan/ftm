@@ -164,7 +164,7 @@ export function SettingsPage() {
   return (
     <div class="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
       <div class="mb-3 flex shrink-0 items-center justify-between gap-3">
-        <h1 class="m-0 text-xl font-semibold tracking-tight text-text">{t('web_settings_title')}</h1>
+        <h1 class="font-serif m-0 text-2xl font-semibold tracking-tight text-text">{t('web_settings_title')}</h1>
         {saving && <span class="sph-spinner sph-spinner--sm" />}
       </div>
 
