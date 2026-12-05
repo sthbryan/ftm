@@ -1,6 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import { settingsApi, tunnelsApi, type Settings } from '@/lib/api';
 import { subscribeEvents, type ServerEvent } from '@/lib/api/events';
+import { createLiveness } from './liveness';
 import { renderNotificationEvent, syncNotificationSettings } from './notification';
 import { startExpiration, stopAllExpirations, stopExpiration } from './expiration';
 import type { Tunnel, TunnelState } from '@/lib/types';
@@ -22,27 +23,11 @@ export const installProgress = signal<Record<string, InstallProgress>>({});
 
 let unsubscribeEvents: (() => void) | null = null;
 let resolvedOnce = false;
-let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-/**
- * Coyote time for the live connection: a blip that reconnects inside this
- * window never reaches the table, so a dropped frame doesn't dim it and freeze
- * the clock, then bring both back a second later.
- */
-const DISCONNECT_GRACE_MS = 1500;
-
-function markDisconnected(): void {
-  disconnectTimer ??= setTimeout(() => {
-    disconnectTimer = null;
-    tunnelsConnected.value = false;
-  }, DISCONNECT_GRACE_MS);
-}
-
-function cancelDisconnect(): void {
-  if (!disconnectTimer) return;
-  clearTimeout(disconnectTimer);
-  disconnectTimer = null;
-}
+/** Coyote time: a blip that reconnects inside the grace never dims the table. */
+const liveness = createLiveness(() => {
+  tunnelsConnected.value = false;
+});
 
 export function getTunnel(id: string): Tunnel | undefined {
   return tunnelsById.value[id];
@@ -186,14 +171,14 @@ export function connectTunnels(): void {
 
   unsubscribeEvents = subscribeEvents((event) => {
     if (event.type === 'connected') {
-      cancelDisconnect();
+      liveness.connected();
       tunnelsConnected.value = true;
       tunnelsError.value = null;
       void syncTunnels();
       return;
     }
     if (event.type === 'disconnected') {
-      markDisconnected();
+      liveness.disconnected();
       return;
     }
 
@@ -207,7 +192,7 @@ export function connectTunnels(): void {
 export function disconnectTunnels(): void {
   unsubscribeEvents?.();
   unsubscribeEvents = null;
-  cancelDisconnect();
+  liveness.reset();
   tunnelsConnected.value = false;
   stopAllExpirations();
 }
