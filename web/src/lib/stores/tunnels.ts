@@ -22,6 +22,27 @@ export const installProgress = signal<Record<string, InstallProgress>>({});
 
 let unsubscribeEvents: (() => void) | null = null;
 let resolvedOnce = false;
+let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Coyote time for the live connection: a blip that reconnects inside this
+ * window never reaches the table, so a dropped frame doesn't dim it and freeze
+ * the clock, then bring both back a second later.
+ */
+const DISCONNECT_GRACE_MS = 1500;
+
+function markDisconnected(): void {
+  disconnectTimer ??= setTimeout(() => {
+    disconnectTimer = null;
+    tunnelsConnected.value = false;
+  }, DISCONNECT_GRACE_MS);
+}
+
+function cancelDisconnect(): void {
+  if (!disconnectTimer) return;
+  clearTimeout(disconnectTimer);
+  disconnectTimer = null;
+}
 
 export function getTunnel(id: string): Tunnel | undefined {
   return tunnelsById.value[id];
@@ -165,13 +186,14 @@ export function connectTunnels(): void {
 
   unsubscribeEvents = subscribeEvents((event) => {
     if (event.type === 'connected') {
+      cancelDisconnect();
       tunnelsConnected.value = true;
       tunnelsError.value = null;
       void syncTunnels();
       return;
     }
     if (event.type === 'disconnected') {
-      tunnelsConnected.value = false;
+      markDisconnected();
       return;
     }
 
@@ -185,6 +207,7 @@ export function connectTunnels(): void {
 export function disconnectTunnels(): void {
   unsubscribeEvents?.();
   unsubscribeEvents = null;
+  cancelDisconnect();
   tunnelsConnected.value = false;
   stopAllExpirations();
 }
