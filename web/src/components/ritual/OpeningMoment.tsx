@@ -46,19 +46,19 @@ export function OpeningMoment({ tunnel }: { tunnel: Tunnel }) {
           {percent !== undefined ? (
             <div class="flex items-center gap-3">
               <BrailleBar percent={percent} label={t(tunnel.state)} />
-              <span class="shrink-0 font-mono text-2xs tabular-nums text-text-muted">
+              <span class="shrink-0 font-mono text-xs tabular-nums text-text-muted">
                 {percent}%
               </span>
             </div>
           ) : (
             <Progress label={t(tunnel.state)} size="sm" />
           )}
-          <p class="m-0 mt-2.5 text-xs text-text-muted">
+          <p class="m-0 mt-2.5 text-sm text-text-muted">
             {installing
               ? t('hero_installing', { 0: provider })
               : t('hero_connecting', { 0: provider })}
           </p>
-          <p class="m-0 mt-1.5 text-2xs text-text-muted">{t('opening_keep_playing')}</p>
+          <p class="m-0 mt-1.5 text-xs text-text-muted">{t('opening_keep_playing')}</p>
         </div>
         <div class="ftm-ticket__actions">
           <Button variant="secondary" loading={busy} onClick={cancel}>
