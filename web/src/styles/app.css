@@ -654,10 +654,12 @@ input[type="number"]::-webkit-inner-spin-button {
   line-height: 1.05;
 }
 
-/* Focus goes to the world name so a screen reader announces the moment. It
- * is never in the tab order, so the ring would only ever appear as an outline
- * drawn around a heading. */
-.ftm-ticket__world:focus {
+/* Focus goes to the moment's title so a screen reader announces where the
+ * flow moved. It is never in the tab order, so the ring would only ever
+ * appear as an outline drawn around a heading. The ticket world name and
+ * the plain title (failed, first-run) both hear it. */
+.ftm-ticket__world:focus,
+.ftm-title:focus {
   outline: none;
 }
 
