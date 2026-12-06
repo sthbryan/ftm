@@ -1,7 +1,5 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { Kbd } from '@zovaris/sephiro/kbd';
 import { Link } from '@zovaris/sephiro/link';
 import { IconAction } from '@/components/IconAction';
 import { ArrowLeft, GearSix } from '@phosphor-icons/react';
@@ -9,10 +7,9 @@ import { t } from '@/lib/stores/i18n';
 import { cycleTheme } from '@/lib/stores/theme';
 import { revealTheme } from '@/lib/themeReveal';
 import { navigate, route } from '@/router';
-import { CommandPalette } from '@/components/CommandPalette';
 import { Mark } from '@/components/Mark';
 import { FoundryBeacon } from '@/components/FoundryBeacon';
-import { dragRegion, shortcutModifier } from '@/lib/desktop';
+import { dragRegion } from '@/lib/desktop';
 
 /**
  * One page, one header. The header stays put and only the page under it
@@ -21,14 +18,8 @@ import { dragRegion, shortcutModifier } from '@/lib/desktop';
  * window, and on macOS it leaves room for the traffic lights.
  */
 export function Shell({ children }: { children: ComponentChildren }) {
-  const [paletteOpen, setPaletteOpen] = useState(false);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 't') {
         event.preventDefault();
         revealTheme(cycleTheme);
@@ -69,17 +60,6 @@ export function Shell({ children }: { children: ComponentChildren }) {
 
           <FoundryBeacon />
 
-          <div class="max-sm:hidden">
-            <Button
-              variant="quiet"
-              size="sm"
-              aria-label={t('command_palette_placeholder')}
-              onClick={() => setPaletteOpen(true)}
-            >
-              <Kbd keys={[shortcutModifier, 'K']} variant="ghost" />
-            </Button>
-          </div>
-
           {route.value === '/settings' ? (
             <IconAction
               label={t('go_back')}
@@ -106,7 +86,6 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <div class={`ftm-content ${isHome ? '' : 'pt-2'}`}>{children}</div>
       </main>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

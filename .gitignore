@@ -60,5 +60,10 @@ PLAN.md
 cmd/ftm-desktop/*.syso
 __pycache__/
 
+# Session artifacts
+/collage/
+/shots/
+/themes-picker.png
+
 # Local plans and specs (ADRs go in docs/adr)
 .docs/

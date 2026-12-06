@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AnimatedNumber } from '@zovaris/sephiro/animated-number';
 import { Button } from '@zovaris/sephiro/button';
 import { HoldButton } from '@zovaris/sephiro/hold-button';
-import { Progress } from '@zovaris/sephiro/progress';
 import { ArrowLeft, Check, Copy, DoorOpen, Plugs, QrCode, User } from '@phosphor-icons/react';
 import { IconAction } from '@/components/IconAction';
 import { dragRegion } from '@/lib/desktop';
@@ -19,6 +18,7 @@ import { providerErrorHint } from '@/lib/utils/providerError';
 import { isRunningState } from '@/lib/utils/status';
 import type { Tunnel } from '@/lib/types';
 import { queryParam } from '@/router';
+import { BrailleBar } from './ritual/BrailleBar';
 import { DecodeText } from './DecodeText';
 import { QrImage } from './QrImage';
 import { StatusMarkDot } from './StatusPill';
@@ -166,7 +166,7 @@ function Panel({ tunnel }: { tunnel: Tunnel }) {
         ) : running ? (
           <div key="opening" class="ftm-mini__note ftm-mini__swap">
             <p class="m-0 text-sm text-text">{t('pip_opening')}</p>
-            <Progress label={t(tunnel.state)} size="sm" />
+            <BrailleBar label={t(tunnel.state)} />
           </div>
         ) : closed ? (
           <div key="closed" class="ftm-mini__note ftm-mini__swap">

@@ -17,6 +17,7 @@ import (
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/events"
+	"github.com/sthbryan/ftm/internal/i18n"
 	"github.com/sthbryan/ftm/internal/provider"
 )
 
@@ -144,6 +145,11 @@ func worldConfig() *core.Config {
 // event fan-out.
 func newLiveServer(t *testing.T, sup *fakeSupervisor) (*Server, *httptest.Server) {
 	t.Helper()
+	// Notifications are translated now, so the server needs a language loaded.
+	if err := i18n.Load(); err != nil {
+		t.Fatal(err)
+	}
+	i18n.SetLanguage("en")
 	s := newTestServer(t, sup, worldConfig())
 	sup.mu.Lock()
 	sup.bus = s.bus
@@ -275,7 +281,7 @@ func TestStartInstallsTheProviderThenStartsAndStopStops(t *testing.T) {
 	if e := stream.next(eventTunnelState); e.Data["state"] != "installing" || e.Data["provider"] != "cloudflared" {
 		t.Fatalf("first tunnel_state = %v", e.Data)
 	}
-	if e := stream.next(eventNotification); e.Data["notification"].(map[string]any)["title"] != "Installing" {
+	if e := stream.next(eventNotification); e.Data["notification"].(map[string]any)["title"] != "Getting ready" {
 		t.Fatalf("notification = %v", e.Data)
 	}
 	if e := stream.next(eventInstall); e.Data["percent"] != 40.0 || e.Data["done"] != false {

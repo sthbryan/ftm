@@ -4,7 +4,7 @@ import { Shell } from '@/components/Shell';
 import { Dashboard } from '@/components/Dashboard';
 import { SettingsPage } from '@/components/SettingsPage';
 import { MiniPanel } from '@/components/MiniPanel';
-import { initI18n, i18nReady } from '@/lib/stores/i18n';
+import { initI18n, i18nReady, t } from '@/lib/stores/i18n';
 import { connectTunnels, disconnectTunnels } from '@/lib/stores/tunnels';
 import { fetchProviders } from '@/lib/stores/providers';
 import { loadSettings } from '@/lib/stores/settings';
@@ -54,7 +54,7 @@ function Page({ path }: { path: string }) {
 function BootScreen() {
   return (
     <div class="flex h-dvh items-center justify-center bg-bg" aria-busy="true" aria-live="polite">
-      <Spinner size="md" label="Loading" />
+      <Spinner size="md" label={t('loading')} />
     </div>
   );
 }

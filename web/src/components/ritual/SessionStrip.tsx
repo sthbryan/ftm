@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { AlertDialog } from '@zovaris/sephiro/alert-dialog';
 import { Button } from '@zovaris/sephiro/button';
 import { Surface } from '@zovaris/sephiro/surface';
 import { AnimatedNumber } from '@zovaris/sephiro/animated-number';
@@ -52,6 +53,8 @@ export function SessionStrip({
   const [busy, setBusy] = useState(false);
   const [native, setNative] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  // Closing asks first: the icon alone doesn't say the players drop out.
+  const [confirmStop, setConfirmStop] = useState(false);
 
   useEffect(() => {
     void nativePip().then(setNative);
@@ -203,7 +206,7 @@ export function SessionStrip({
             loading={busy}
             disabled={tunnel.state === 'stopping'}
             icon={<Stop size={16} />}
-            onClick={stop}
+            onClick={() => setConfirmStop(true)}
           />
         </div>
         </div>
@@ -219,6 +222,21 @@ export function SessionStrip({
         name={tunnel.name}
         url={tunnel.publicUrl ?? ''}
         onClose={() => setQrOpen(false)}
+      />
+
+      <AlertDialog
+        open={confirmStop}
+        onClose={() => setConfirmStop(false)}
+        title={t('stop_title')}
+        description={t('stop_body')}
+        confirmLabel={t('stop_confirm')}
+        cancelLabel={t('keep_open')}
+        tone="danger"
+        loading={busy}
+        onConfirm={() => {
+          setConfirmStop(false);
+          void stop();
+        }}
       />
     </div>
   );

@@ -256,7 +256,7 @@ func (s *Server) broadcastStatus(status core.TunnelStatus) {
 			State:    string(core.TunnelStateInstall),
 			Provider: string(status.Provider),
 		})
-		s.notify("Installing", "Installing tunnel for "+string(status.Provider)+"...", "info")
+		s.notify(i18n.T("notify_title_installing"), i18n.T("notify_installing"), "info")
 		return
 	}
 
@@ -265,14 +265,16 @@ func (s *Server) broadcastStatus(status core.TunnelStatus) {
 	switch status.State {
 	case core.TunnelStateOnline:
 		if status.PublicURL != "" {
-			s.notify("Tunnel Active", status.Name+" - "+status.PublicURL, "success")
+			s.notify(i18n.T("notify_title_open"), i18n.TF("notify_tunnel_active", status.Name, status.PublicURL), "success")
 		}
 	case core.TunnelStateError:
-		s.notify("Tunnel Error", status.Name+": "+status.ErrorMessage, "error")
+		// The raw error belongs to Technical details, not to a notification a GM
+		// can't act on.
+		s.notify(i18n.T("notify_title_error"), i18n.TF("notify_tunnel_error", status.Name), "error")
 	case core.TunnelStateTimeout:
-		s.notify("Tunnel Timeout", status.Name+" could not connect", "error")
+		s.notify(i18n.T("notify_title_error"), i18n.TF("notify_tunnel_timeout", status.Name), "error")
 	case core.TunnelStateStopped:
-		s.notify("Tunnel Stopped", status.Name+" has been stopped", "info")
+		s.notify(i18n.T("notify_title_closed"), i18n.TF("notify_tunnel_stopped", status.Name), "info")
 	}
 }
 
