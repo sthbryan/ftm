@@ -840,6 +840,22 @@ input[type="number"]::-webkit-inner-spin-button {
   color: color-mix(in srgb, var(--sph-text-muted) 42%, var(--sph-border-strong));
 }
 
+/* Indeterminate (connecting): the same track, one accent pulse travelling
+ * left to right so the ticket never swaps to a hairline bar. */
+.ftm-braille__cell {
+  color: color-mix(in srgb, var(--sph-text-muted) 42%, var(--sph-border-strong));
+  animation: ftm-braille-wave 1.35s var(--sph-ease-standard) infinite;
+}
+
+@keyframes ftm-braille-wave {
+  0%, 100% {
+    color: color-mix(in srgb, var(--sph-text-muted) 42%, var(--sph-border-strong));
+  }
+  30% {
+    color: var(--sph-accent);
+  }
+}
+
 @keyframes ftm-ticket-in {
   from {
     opacity: 0;

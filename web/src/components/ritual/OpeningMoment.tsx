@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
-import { Progress } from '@zovaris/sephiro/progress';
 import { t } from '@/lib/stores/i18n';
 import { providerLabel } from '@/lib/stores/providers';
 import { installProgress, stopTunnel } from '@/lib/stores/tunnels';
@@ -43,16 +42,14 @@ export function OpeningMoment({ tunnel }: { tunnel: Tunnel }) {
           {tunnel.name}
         </h1>
         <div class="w-full max-w-96" aria-live="polite">
-          {percent !== undefined ? (
-            <div class="flex items-center gap-3">
-              <BrailleBar percent={percent} label={t(tunnel.state)} />
+          <div class="flex items-center gap-3">
+            <BrailleBar percent={percent} label={t(tunnel.state)} />
+            {percent !== undefined ? (
               <span class="shrink-0 font-mono text-xs tabular-nums text-text-muted">
                 {percent}%
               </span>
-            </div>
-          ) : (
-            <Progress label={t(tunnel.state)} size="sm" />
-          )}
+            ) : null}
+          </div>
           <p class="m-0 mt-2.5 text-sm text-text-muted">
             {installing
               ? t('hero_installing', { 0: provider })
