@@ -38,6 +38,7 @@ import {
 } from '@/lib/stores/installed';
 import { unlockSound } from '@/lib/sound';
 import { ThemeGrid, ThemeModeControl } from './ThemeGrid';
+import { useMomentFocus } from './ritual/useMomentFocus';
 
 function Row({
   icon,
@@ -120,6 +121,7 @@ function Section({
 export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState('');
+  const title = useMomentFocus<HTMLHeadingElement>();
 
   useEffect(() => {
     void loadSettings().catch(() => undefined);
@@ -199,7 +201,7 @@ export function SettingsPage() {
   return (
     <div class="flex w-full flex-col">
       <div class="mb-8 flex items-center justify-between gap-3">
-        <h1 class="m-0 text-2xl font-semibold text-text">{t('web_settings_title')}</h1>
+        <h1 ref={title} id="settings-title" tabIndex={-1} class="m-0 text-2xl font-semibold text-text">{t('web_settings_title')}</h1>
         {saving && <Spinner size="sm" label={t('loading')} />}
       </div>
 

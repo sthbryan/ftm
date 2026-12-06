@@ -659,7 +659,9 @@ input[type="number"]::-webkit-inner-spin-button {
  * appear as an outline drawn around a heading. The ticket world name and
  * the plain title (failed, first-run) both hear it. */
 .ftm-ticket__world:focus,
-.ftm-title:focus {
+.ftm-title:focus,
+#settings-title:focus,
+#connection-title:focus {
   outline: none;
 }
 

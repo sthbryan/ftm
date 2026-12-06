@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
 import { FieldMessage } from '@zovaris/sephiro/field-message';
 import { HoldButton } from '@zovaris/sephiro/hold-button';
@@ -74,6 +74,13 @@ function ConnectionForm({ editId }: { editId: string | null }) {
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // New connections land in the name field; in edit mode nothing would take
+  // focus (the autofocus is off), so the heading does, like every moment's.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (isEdit) titleRef.current?.focus({ preventScroll: true });
+  }, [isEdit]);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,7 +190,7 @@ function ConnectionForm({ editId }: { editId: string | null }) {
               icon={<ArrowLeft size={18} />}
               onClick={leave}
             />
-            <h1 id="connection-title" class="m-0 text-sm font-medium text-text-muted">
+            <h1 ref={titleRef} id="connection-title" tabIndex={-1} class="m-0 text-sm font-medium text-text-muted">
               {isEdit ? t('edit_connection') : t('new_connection')}
             </h1>
           </header>
