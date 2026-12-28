@@ -3,17 +3,12 @@
 package notify
 
 import (
-	"fmt"
 	"os/exec"
 	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
-
-// appUserModelID matches the identity in cmd/ftm-desktop/winres/winres.json, so a toast
-// is attributed to ftm instead of to the PowerShell host process.
-const appUserModelID = "com.justcallmebryan.ftm"
 
 var (
 	shell32               = windows.NewLazySystemDLL("shell32.dll")
@@ -54,34 +49,7 @@ func (n *windowsNotifier) IsAvailable() bool {
 }
 
 func (n *windowsNotifier) Notify(title, body string) error {
-	script := fmt.Sprintf(`
-[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-$template = '<toast><visual><binding template="ToastText02"><text id="1">%s</text><text id="2">%s</text></binding></visual></toast>'
-$xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-$xml.LoadXml($template)
-$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('%s').Show($toast)
-`, escapePowerShell(title), escapePowerShell(body), appUserModelID)
-
-	return runPowerShell(script)
-}
-
-func escapePowerShell(s string) string {
-	result := ""
-	for _, c := range s {
-		switch c {
-		case '"':
-			result += "`\""
-		case '`':
-			result += "``"
-		case '$':
-			result += "`$"
-		default:
-			result += string(c)
-		}
-	}
-	return result
+	return runPowerShell(toastScript(title, body))
 }
 
 type windowsSoundPlayer struct{}
@@ -95,18 +63,5 @@ func (s *windowsSoundPlayer) IsAvailable() bool {
 }
 
 func (s *windowsSoundPlayer) PlaySound(t SoundType) error {
-	sounds := map[SoundType]string{
-		SoundStartup: ".Windows_NotifyCalendar",
-		SoundSuccess: ".Windows_Notify-Calendar",
-		SoundError:   ".Windows_GTalk",
-		SoundWarning: ".Windows_Notify-Reminder",
-		SoundAlert:   ".Windows_Notify-Messaging",
-		SoundInfo:    ".Windows_Notify-Chat",
-	}
-	soundName, ok := sounds[t]
-	if !ok {
-		return nil
-	}
-	script := fmt.Sprintf(`Add-Type -AssemblyName System.Windows.Forms; [System.Media.SystemSounds]::%s.Play()`, soundName)
-	return runPowerShell(script)
+	return runPowerShell(soundScript(t))
 }
