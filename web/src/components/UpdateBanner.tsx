@@ -6,6 +6,9 @@ import { Notice } from '@zovaris/sephiro/notice';
 import { ArrowCircleUp } from '@phosphor-icons/react';
 import { applyUpdate, updateApplying, updateError, updateInfo } from '@/lib/stores/update';
 import { t } from '@/lib/stores/i18n';
+import { copyWithToast } from './table/shared';
+
+const STORE = 'https://apps.microsoft.com/detail/9mxgz53r7xm9';
 
 export function UpdateBanner() {
   const info = updateInfo.value;
@@ -23,7 +26,7 @@ export function UpdateBanner() {
     info?.method === 'store'
       ? t('update_manual_store')
       : info?.method === 'homebrew'
-        ? t('update_manual_homebrew')
+        ? t('update_manual_homebrew', { 0: info.command })
         : info?.method === 'download'
           ? t('update_manual_download')
           : '';
@@ -57,13 +60,23 @@ export function UpdateBanner() {
               <Button variant="primary" size="sm" onClick={() => void applyUpdate()}>
                 {t('update_web_button')}
               </Button>
+            ) : info.method === 'homebrew' ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void copyWithToast(info.command, 'update_web_copied')}
+              >
+                {t('update_web_copy')}
+              </Button>
             ) : (
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => window.open(info.releaseUrl, '_blank', 'noreferrer')}
+                onClick={() =>
+                  window.open(info.method === 'store' ? STORE : info.releaseUrl, '_blank', 'noreferrer')
+                }
               >
-                {t('update_web_download')}
+                {info.method === 'store' ? t('update_web_store') : t('update_web_download')}
               </Button>
             )}
           </div>

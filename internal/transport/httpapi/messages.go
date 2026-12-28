@@ -155,6 +155,7 @@ type updateAvailableMessage struct {
 	AssetName  string `json:"assetName"`
 	ReleaseURL string `json:"releaseUrl"`
 	Method     string `json:"method"`
+	Command    string `json:"command"`
 }
 
 type notificationBody struct {

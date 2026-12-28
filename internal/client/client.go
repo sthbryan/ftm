@@ -207,6 +207,7 @@ type UpdateInfo struct {
 	ReleaseURL string `json:"releaseUrl"`
 	HasUpdate  bool   `json:"hasUpdate"`
 	Method     string `json:"method"`
+	Command    string `json:"command"`
 }
 
 // Update reads the instance's last ftm update check.
