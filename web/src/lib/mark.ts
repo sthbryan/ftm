@@ -1,7 +1,7 @@
 /**
- * The d20 mark, drawn once. The in-app <Mark> and the favicon both read these
- * paths, and both take their colours from the active theme: the ground and the
- * facet strokes are the accent, the die is the colour that sits on the accent.
+ * The d20 mark of the favicon. It takes its colours from the active theme: the
+ * ground and the facet strokes are the accent, the die is the colour that sits
+ * on the accent.
  */
 export const MARK_DIE = 'M3.34 7 L12 2 L20.66 7 L20.66 17 L12 22 L3.34 17 Z';
 export const MARK_FACE = 'M12 5.82 L17.352 15.09 L6.648 15.09 Z';
