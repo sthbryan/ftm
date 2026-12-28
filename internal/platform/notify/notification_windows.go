@@ -5,13 +5,15 @@ package notify
 import (
 	"encoding/xml"
 	"strings"
+	"unsafe"
 
 	"git.sr.ht/~jackmordaunt/go-toast/v2/wintoast"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
-// appID is what Windows files ftm's notices under. It matches the identity in
+// appID is what Windows files ftm's notices under, unless the Microsoft Store
+// installed it. It matches the identity in
 // cmd/ftm-desktop/winres/winres.json.
 const appID = "com.justcallmebryan.ftm"
 
@@ -28,21 +30,41 @@ func (n *windowsNotifier) IsAvailable() bool {
 // Notify talks to Windows directly. PowerShell can show a notice too, but it
 // hangs when a program without a console starts it, as the desktop app does.
 func (n *windowsNotifier) Notify(title, body string) error {
-	if err := register(); err != nil {
-		return err
-	}
-	return wintoast.Push(appID, toastXML(title, body))
-}
-
-// register tells Windows ftm's name. It drops notices from an app it doesn't
-// know, without an error.
-func register() error {
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\AppUserModelId\`+appID, registry.SET_VALUE)
+	id, err := sender()
 	if err != nil {
 		return err
 	}
+	return wintoast.Push(id, toastXML(title, body))
+}
+
+// sender is the name to send notices under. The Store gives ftm one that
+// Windows knows. Otherwise ftm has to register its own: Windows drops notices
+// from an app it doesn't know, without an error.
+func sender() (string, error) {
+	if id := storeID(); id != "" {
+		return id, nil
+	}
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\AppUserModelId\`+appID, registry.SET_VALUE)
+	if err != nil {
+		return "", err
+	}
 	defer key.Close()
-	return key.SetStringValue("DisplayName", "Foundry Tunnel Manager")
+	return appID, key.SetStringValue("DisplayName", "Foundry Tunnel Manager")
+}
+
+var currentAppID = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentApplicationUserModelId")
+
+// storeID is the name the Store installed ftm under, or "" for other installs.
+func storeID() string {
+	if currentAppID.Find() != nil {
+		return ""
+	}
+	id := make([]uint16, 256)
+	length := uint32(len(id))
+	if code, _, _ := currentAppID.Call(uintptr(unsafe.Pointer(&length)), uintptr(unsafe.Pointer(&id[0]))); code != 0 {
+		return ""
+	}
+	return windows.UTF16ToString(id)
 }
 
 // toastXML is silent because ftm plays its own sound, when sounds are on.
