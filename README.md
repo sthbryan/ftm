@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/session-light.png" />
-    <img alt="An open table: Curse of Strahd with four players seated around it and the Gamemaster's crown at the bottom" src="docs/screenshots/session.png" width="880" />
+    <img alt="An open table, Curse of Strahd: four of the rings around it are lit, one for each player who is in" src="docs/screenshots/session.png" width="880" />
   </picture>
 </p>
 
@@ -36,7 +36,7 @@ ftm opens the way in for you. Pick a provider, tell it Foundry's port, send the 
 
 - **Opens a public link to Foundry** through Cloudflare, Pinggy, Tunnelmole, Bore, localhost.run or Serveo. No port forwarding, no account needed for most of them.
 - **Finds Foundry for you.** ftm checks the usual ports, reads the world and system Foundry is running, and fills in the port.
-- **Shows the table.** Each player who connects through the link takes a seat, so you see who is in without asking in chat.
+- **Shows the table.** Each player who connects through the link lights a ring, so you see who is in without asking in chat.
 - **Warns you early.** A notice when a link drops, and before a time-limited link closes.
 - **Installs what it needs.** The tunnel program for the provider you pick is downloaded the first time you use it.
 - **Runs where you are.** A terminal UI, a web dashboard and a desktop app, all driving the same connections.
@@ -48,7 +48,7 @@ ftm opens the way in for you. Pick a provider, tell it Foundry's port, send the 
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/invite-light.png" />
-        <img alt="The table is open: the link, Copy link, Copy invite, Open link and a QR code" src="docs/screenshots/invite.png" />
+        <img alt="The table is open: Copy link in the middle of its rings, the link beside it, and Copy invite, QR code and Close table below" src="docs/screenshots/invite.png" />
       </picture>
     </td>
     <td width="50%">

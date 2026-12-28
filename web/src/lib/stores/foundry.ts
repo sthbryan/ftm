@@ -39,6 +39,22 @@ export function worldTitle(id: string): string {
     .join(' ');
 }
 
+/** Systems whose id reads nothing like their name. */
+const SYSTEMS: Record<string, string> = {
+  dnd5e: 'D&D 5e',
+  pf1: 'Pathfinder 1e',
+  pf2e: 'Pathfinder 2e',
+  sfrpg: 'Starfinder',
+  sf2e: 'Starfinder 2e',
+  swade: 'Savage Worlds',
+  wfrp4e: 'Warhammer Fantasy 4e',
+  CoC7: 'Call of Cthulhu 7e',
+};
+
+export function systemTitle(id: string): string {
+  return SYSTEMS[id] ?? worldTitle(id);
+}
+
 export function worldOn(port: number): FoundryWorld | undefined {
   return foundryWorlds.value.find((entry) => entry.port === port);
 }

@@ -24,6 +24,7 @@ type tunnelBody struct {
 	Name      string   `json:"name" required:"false"`
 	Provider  string   `json:"provider" required:"false" doc:"cloudflared, tunnelmole, localhostrun, serveo, pinggy or bore"`
 	LocalPort int      `json:"localPort" required:"false" doc:"Port Foundry listens on"`
+	Engraving int      `json:"engraving" required:"false" minimum:"0" doc:"Which drawing the connection wears; 0 is the one its name gives"`
 }
 
 type createTunnelInput struct {
@@ -111,6 +112,7 @@ func (s *Server) registerTunnels(api huma.API) {
 			Name:      b.Name,
 			Provider:  core.Provider(b.Provider),
 			LocalPort: b.LocalPort,
+			Engraving: b.Engraving,
 		})
 		if err != nil {
 			return nil, errSaveFailed(err)
@@ -167,6 +169,9 @@ func (s *Server) registerTunnels(api huma.API) {
 		}
 		if port := in.Body.LocalPort; port >= 1 && port <= 65535 {
 			patch.LocalPort = &port
+		}
+		if engraving := in.Body.Engraving; engraving > 0 {
+			patch.Engraving = &engraving
 		}
 
 		tunnel, err := s.svc.UpdateTunnel(in.ID, patch)

@@ -256,7 +256,6 @@ func (s *Server) broadcastStatus(status core.TunnelStatus) {
 			State:    string(core.TunnelStateInstall),
 			Provider: string(status.Provider),
 		})
-		s.notify(i18n.T("notify_title_installing"), i18n.T("notify_installing"), "info")
 		return
 	}
 

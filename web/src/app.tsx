@@ -13,7 +13,6 @@ import { ConnectionPage } from '@/components/ConnectionPage';
 import { Spinner } from '@zovaris/sephiro/spinner';
 import { connectionRoute, route } from '@/router';
 
-
 export function App() {
   const [ready, setReady] = useState(i18nReady.value);
 
@@ -28,7 +27,12 @@ export function App() {
   }, []);
 
   if (route.value === '/mini') {
-    return ready ? <MiniPanel /> : null;
+    return (
+      <>
+        {ready ? <MiniPanel /> : null}
+        <SpringToaster position="bottom-center" offset={56} />
+      </>
+    );
   }
 
   return (
@@ -40,7 +44,7 @@ export function App() {
       ) : (
         <BootScreen />
       )}
-      <SpringToaster position="bottom-center" offset={24} />
+      <SpringToaster position="bottom-center" offset={88} />
     </>
   );
 }

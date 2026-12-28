@@ -12,33 +12,21 @@ import {
   type Scheme,
 } from '@/lib/stores/theme';
 import { t } from '@/lib/stores/i18n';
+import { selectedTable } from '@/lib/stores/ritual';
+import { tunnels } from '@/lib/stores/tunnels';
 import { rememberRevealOrigin, revealTheme } from '@/lib/themeReveal';
+import { MiniEngraving } from './table/Engraving';
 
 /**
- * A family drawn as a tiny ftm window: title bar dots, the ticket with its
- * world name, a button in the accent and the stub with its code. The thumb
- * carries the family's own theme attributes, so every colour in it is read
- * from that family's theme sheet, never copied here.
+ * A family as a seal: the table's own rings on the family's ground. The seal
+ * carries the family's theme attributes, so every colour in it is read from
+ * that family's theme sheet, never copied here.
  */
-function Thumb({ family, scheme }: { family: Family; scheme: Scheme }) {
+function Seal({ family, scheme, name }: { family: Family; scheme: Scheme; name: string }) {
   const { sephiroTheme, theme } = htmlAttributes(family, scheme);
   return (
-    <span data-sephiro-theme={sephiroTheme} data-theme={theme} aria-hidden="true" class="ftm-thumb">
-      <span class="ftm-thumb__bar">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span class="ftm-thumb__ticket">
-        <span class="ftm-thumb__body">
-          <b />
-          <u />
-          <s />
-        </span>
-        <span class="ftm-thumb__stub">
-          <em />
-        </span>
-      </span>
+    <span data-sephiro-theme={sephiroTheme} data-theme={theme} aria-hidden="true" class="ftm-seal">
+      <MiniEngraving name={name} />
     </span>
   );
 }
@@ -46,7 +34,7 @@ function Thumb({ family, scheme }: { family: Family; scheme: Scheme }) {
 /** Auto follows the OS; Dark and Light force a variant of every family. */
 export function ThemeModeControl() {
   return (
-    <div onPointerDown={rememberRevealOrigin}>
+    <div class="shrink-0" onPointerDown={rememberRevealOrigin}>
       <SegmentedControl
         ariaLabel={t('theme_mode')}
         size="sm"
@@ -62,22 +50,16 @@ export function ThemeModeControl() {
   );
 }
 
-/**
- * Every family as a thumbnail of the app in the variant on screen, so dark mode
- * shows dark thumbnails and light mode light ones. Under each: the name and
- * where the palette comes from.
- */
+/** Every family in the variant on screen: dark seals in dark mode, light in light. */
 export function ThemeGrid() {
   const scheme = currentScheme.value;
+  const name = tunnels.value.find((tunnel) => tunnel.id === selectedTable.value)?.name ?? tunnels.value[0]?.name ?? 'ftm';
   const families = FAMILIES.map((family) => ({
     value: family.id,
     label: (
       <span class="ftm-theme-option">
-        <Thumb family={family.id} scheme={scheme} />
-        <span class="ftm-theme-option__name">
-          {family.name}
-          <small>{family.source}</small>
-        </span>
+        <Seal family={family.id} scheme={scheme} name={name} />
+        {family.name}
       </span>
     ),
   }));

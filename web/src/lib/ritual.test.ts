@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, expiryLevel, foundryCheck, inviteMessage, momentOf, playersAt, playersJoined } from './ritual';
+import {
+  expiryLevel,
+  foundryCheck,
+  inviteMessage,
+  momentOf,
+  playersAt,
+  playersJoined,
+  tableOnStage,
+} from './ritual';
 import type { Tunnel } from './types';
 
 function tunnel(id: string, state: string, extra: Partial<Tunnel> = {}): Tunnel {
@@ -8,82 +16,51 @@ function tunnel(id: string, state: string, extra: Partial<Tunnel> = {}): Tunnel 
 
 describe('momentOf', () => {
   it('is ready when nothing runs', () => {
-    expect(momentOf(tunnel('a', 'stopped'), new Set())).toBe('ready');
-    expect(momentOf(tunnel('a', 'need_installing'), new Set())).toBe('ready');
+    expect(momentOf(tunnel('a', 'stopped'))).toBe('ready');
+    expect(momentOf(tunnel('a', 'need_installing'))).toBe('ready');
   });
 
   it('is opening while it downloads, starts or connects', () => {
     for (const state of ['starting', 'installing', 'downloading', 'connecting']) {
-      expect(momentOf(tunnel('a', state), new Set())).toBe('opening');
+      expect(momentOf(tunnel('a', state))).toBe('opening');
     }
   });
 
-  it('keeps a stopping connection as a strip until it is down', () => {
-    expect(momentOf(tunnel('a', 'stopping'), new Set())).toBe('session');
+  it('is invite until the first player is in, and again once everyone left', () => {
+    expect(momentOf(tunnel('a', 'online'))).toBe('invite');
+    expect(momentOf(tunnel('a', 'online', { activeSessions: 1 }))).toBe('session');
+    expect(momentOf(tunnel('a', 'online', { activeSessions: 1 }), 0)).toBe('invite');
   });
 
-  it('is invite when online and nobody has joined yet', () => {
-    expect(momentOf(tunnel('a', 'online'), new Set())).toBe('invite');
-  });
-
-  it('is session once a player joins or the invite was dismissed', () => {
-    expect(momentOf(tunnel('a', 'online', { activeSessions: 1 }), new Set())).toBe('session');
-    expect(momentOf(tunnel('a', 'online'), new Set(['a']))).toBe('session');
+  it('is closing until the connection is down', () => {
+    expect(momentOf(tunnel('a', 'stopping', { activeSessions: 2 }))).toBe('closing');
   });
 
   it('is failed after an error or timeout', () => {
-    expect(momentOf(tunnel('a', 'error'), new Set())).toBe('failed');
-    expect(momentOf(tunnel('a', 'timeout'), new Set())).toBe('failed');
+    expect(momentOf(tunnel('a', 'error'))).toBe('failed');
+    expect(momentOf(tunnel('a', 'timeout'))).toBe('failed');
   });
 });
 
-describe('arrange', () => {
-  it('puts the selected preset on the ready stage when nothing runs', () => {
-    const list = [tunnel('a', 'stopped'), tunnel('b', 'stopped')];
-    const view = arrange(list, 'b', new Set());
-    expect(view.stage).toEqual({ moment: 'ready', tunnel: list[1] });
-    expect(view.strips).toEqual([]);
-    expect(view.presets.map((t) => t.id)).toEqual(['a', 'b']);
+describe('tableOnStage', () => {
+  it('shows the table the GM picked, whatever the others do', () => {
+    const list = [tunnel('a', 'connecting'), tunnel('b', 'stopped')];
+    expect(tableOnStage(list, 'b')).toBe(list[1]);
   });
 
-  it('falls back to the first preset when the selection is gone', () => {
-    const list = [tunnel('a', 'stopped')];
-    expect(arrange(list, 'zzz', new Set()).stage).toEqual({ moment: 'ready', tunnel: list[0] });
-  });
-
-  it('has an empty ready stage without connections', () => {
-    expect(arrange([], null, new Set()).stage).toEqual({ moment: 'ready', tunnel: null });
-  });
-
-  it('gives the stage to an opening connection over an invite', () => {
-    const list = [tunnel('a', 'online'), tunnel('b', 'connecting')];
-    const view = arrange(list, null, new Set());
-    expect(view.stage).toEqual({ moment: 'opening', tunnel: list[1] });
-    expect(view.strips.map((t) => t.id)).toEqual(['a']);
-  });
-
-  it('stacks every connection in session as a strip and hides the ready stage', () => {
+  it('shows the table that needs the GM most when none is picked', () => {
     const list = [
-      tunnel('a', 'online', { activeSessions: 2 }),
-      tunnel('b', 'online', { activeSessions: 1 }),
-      tunnel('c', 'stopped'),
+      tunnel('a', 'stopped'),
+      tunnel('b', 'online', { activeSessions: 2 }),
+      tunnel('c', 'connecting'),
     ];
-    const view = arrange(list, 'c', new Set());
-    expect(view.stage).toBeNull();
-    expect(view.strips.map((t) => t.id)).toEqual(['a', 'b']);
-    expect(view.presets.map((t) => t.id)).toEqual(['c']);
+    expect(tableOnStage(list, null)?.id).toBe('c');
+    expect(tableOnStage(list.slice(0, 2), 'gone')?.id).toBe('b');
+    expect(tableOnStage(list.slice(0, 1), null)?.id).toBe('a');
   });
 
-  it('keeps a second failed connection reachable as a preset', () => {
-    const list = [tunnel('a', 'error'), tunnel('b', 'timeout'), tunnel('c', 'stopped')];
-    const view = arrange(list, null, new Set());
-    expect(view.stage).toEqual({ moment: 'failed', tunnel: list[0] });
-    expect(view.presets.map((t) => t.id)).toEqual(['b', 'c']);
-  });
-
-  it('shows a failed connection on the stage', () => {
-    const list = [tunnel('a', 'stopped'), tunnel('b', 'error')];
-    expect(arrange(list, 'a', new Set()).stage).toEqual({ moment: 'failed', tunnel: list[1] });
+  it('shows nothing without connections', () => {
+    expect(tableOnStage([], null)).toBeNull();
   });
 });
 

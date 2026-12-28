@@ -18,12 +18,9 @@ function toLines(text: string): TerminalLine[] {
 export function LogsPanel({
   tunnelId,
   state,
-  flat = false,
 }: {
   tunnelId: string;
   state: string;
-  /** Lays the log flush on its parent surface instead of in its own box. */
-  flat?: boolean;
 }) {
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const running = isRunningState(state);
@@ -44,13 +41,12 @@ export function LogsPanel({
   return (
     <Terminal
       lines={lines}
-      className={flat ? 'ftm-flat' : undefined}
       label={t('detail_logs')}
       title={t('detail_logs')}
       running={running}
       empty={running ? t('no_logs') : t('detail_logs_idle')}
       autoScroll
-      copyLabel={t('copy_link')}
+      copyLabel={t('copy_log')}
       copiedLabel={t('copied')}
     />
   );

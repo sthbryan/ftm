@@ -1,0 +1,188 @@
+/* Settings: the engraving the page tries things on, and the groups beside it. */
+
+.ftm-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 18.75rem) minmax(0, 40rem);
+  gap: 3.5rem;
+  justify-content: center;
+  padding-block: 1.625rem 2.5rem;
+}
+
+.ftm-settings aside {
+  --disc: min(220px, 24cqw);
+  position: sticky;
+  top: 1.625rem;
+  align-self: start;
+}
+
+.ftm-settings h1 {
+  margin: 0;
+  font: 800 min(4.9cqw, 66px) / 0.98 var(--font-display);
+}
+
+.ftm-settings aside .ftm-disc {
+  margin-top: 1.625rem;
+}
+
+.ftm-settings section {
+  padding-bottom: 1.875rem;
+}
+
+.ftm-settings section > header {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.ftm-settings h2 {
+  margin: 0;
+  font: 750 1.5rem / 1 var(--font-display);
+}
+
+.ftm-row {
+  display: flex;
+  min-height: 3.625rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  padding-block: 0.5625rem;
+  border-top: 1px solid var(--sph-border);
+}
+
+.ftm-row__title,
+.ftm-row__note {
+  margin: 0;
+}
+
+.ftm-row__title {
+  font-weight: 600;
+}
+
+.ftm-row__note {
+  color: var(--sph-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ftm-row .ftm-action,
+.ftm-row .ftm-hold,
+.ftm-settings header .ftm-action {
+  flex: none;
+  margin-right: -1rem;
+}
+
+.ftm-language {
+  width: 11.875rem;
+  flex: none;
+}
+
+.ftm-settings .sph-segmented-control[data-size] .sph-segmented-control__option,
+.ftm-settings .sph-select__trigger {
+  font-size: 0.875rem;
+}
+
+/* Palettes: Sephiro's RadioGroup as a grid of seals. The seal is the control,
+ * so the dot and the legend (the group's title says it) are hidden. */
+.ftm-theme-families .sph-radio-group__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ftm-theme-families[data-orientation="horizontal"] .sph-radio-group__options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.875rem 0.625rem;
+}
+
+.ftm-theme-families[data-size] .sph-radio-group__option {
+  justify-content: center;
+}
+
+.ftm-theme-families .sph-radio-group__control {
+  display: none;
+}
+
+.ftm-theme-option {
+  display: grid;
+  justify-items: center;
+  gap: 0.4375rem;
+  color: var(--sph-text-muted);
+  font-size: 0.875rem;
+}
+
+.ftm-seal {
+  display: block;
+  width: 82px;
+  height: 82px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--sph-bg);
+  box-shadow: 0 0 0 1px var(--sph-border);
+}
+
+.ftm-seal .ftm-mini-rings path {
+  stroke: var(--sph-text);
+  stroke-width: 0.75;
+}
+
+.ftm-seal .ftm-mini-rings path:nth-child(2) {
+  stroke: var(--sph-accent);
+}
+
+.ftm-theme-families input:checked ~ .sph-radio-group__content .ftm-theme-option {
+  color: var(--sph-text);
+}
+
+.ftm-theme-families input:checked ~ .sph-radio-group__content .ftm-seal {
+  outline: 2px solid var(--sph-focus);
+  outline-offset: 3px;
+}
+
+.ftm-theme-families input:focus-visible ~ .sph-radio-group__content .ftm-seal {
+  outline-width: 4px;
+}
+
+@container page (max-width: 960px) {
+  .ftm-settings {
+    grid-template-columns: 10.625rem minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .ftm-settings aside {
+    --disc: 160px;
+  }
+}
+
+@container page (max-width: 700px) {
+  .ftm-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .ftm-settings aside {
+    position: static;
+  }
+
+  .ftm-settings aside .ftm-disc {
+    display: none;
+  }
+
+  .ftm-settings h1 {
+    font-size: 2.75rem;
+  }
+
+  .ftm-row {
+    flex-wrap: wrap;
+  }
+
+  .ftm-theme-families[data-orientation="horizontal"] .sph-radio-group__options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

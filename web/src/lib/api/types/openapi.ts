@@ -565,6 +565,11 @@ export interface components {
         TunnelBody: {
             /**
              * Format: int64
+             * @description Which drawing the connection wears; 0 is the one its name gives
+             */
+            engraving?: number;
+            /**
+             * Format: int64
              * @description Port Foundry listens on
              */
             localPort?: number;
@@ -582,6 +587,11 @@ export interface components {
         TunnelState: {
             /** Format: int64 */
             activeSessions?: number;
+            /**
+             * Format: int64
+             * @description Which drawing the connection wears; absent when it is the one its name gives, and on /api/events
+             */
+            engraving?: number;
             errorMessage: string;
             /**
              * Format: int64

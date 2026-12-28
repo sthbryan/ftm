@@ -281,9 +281,6 @@ func TestStartInstallsTheProviderThenStartsAndStopStops(t *testing.T) {
 	if e := stream.next(eventTunnelState); e.Data["state"] != "installing" || e.Data["provider"] != "cloudflared" {
 		t.Fatalf("first tunnel_state = %v", e.Data)
 	}
-	if e := stream.next(eventNotification); e.Data["notification"].(map[string]any)["title"] != "Getting ready" {
-		t.Fatalf("notification = %v", e.Data)
-	}
 	if e := stream.next(eventInstall); e.Data["percent"] != 40.0 || e.Data["done"] != false {
 		t.Fatalf("install = %v", e.Data)
 	}
@@ -611,6 +608,13 @@ func TestTunnelRoutesKeepTheirShapes(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &updated)
 	if updated["name"] != "Table" || updated["port"] != 30001.0 {
 		t.Fatalf("updated = %v, want the name kept and the port changed", updated)
+	}
+
+	rec = call(t, s, http.MethodPut, "/api/tunnels/"+id, `{"engraving":4}`)
+	wantStatus(t, rec, http.StatusOK)
+	_ = json.Unmarshal(rec.Body.Bytes(), &updated)
+	if updated["engraving"] != 4.0 || updated["name"] != "Table" {
+		t.Fatalf("updated = %v, want the engraving changed and the name kept", updated)
 	}
 
 	wantStatus(t, call(t, s, http.MethodDelete, "/api/tunnels/"+id, ""), http.StatusOK)

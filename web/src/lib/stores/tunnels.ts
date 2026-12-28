@@ -276,6 +276,7 @@ export async function createTunnel(data: {
   name: string;
   provider: string;
   localPort: number;
+  engraving?: number;
 }): Promise<Tunnel> {
   const tunnel = (await tunnelsApi.create(data)) as Tunnel;
   tunnelsById.value = { ...tunnelsById.value, [tunnel.id]: tunnel };
@@ -285,7 +286,7 @@ export async function createTunnel(data: {
 
 export async function updateTunnel(
   id: string,
-  data: { name?: string; provider?: string; localPort?: number },
+  data: { name?: string; provider?: string; localPort?: number; engraving?: number },
 ): Promise<Tunnel> {
   const updated = (await tunnelsApi.update(id, data)) as Tunnel;
   tunnelsById.value = { ...tunnelsById.value, [id]: updated };

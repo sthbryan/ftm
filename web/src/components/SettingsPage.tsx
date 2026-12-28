@@ -1,33 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from '@zovaris/sephiro/button';
-import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
 import { HoldButton } from '@zovaris/sephiro/hold-button';
-import { Card } from '@zovaris/sephiro/card';
-import type { Renderable } from '@zovaris/sephiro';
+import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
+import { Select } from '@zovaris/sephiro/select';
 import { Spinner } from '@zovaris/sephiro/spinner';
 import { Toggle } from '@zovaris/sephiro/toggle';
-import { IconAction } from '@/components/IconAction';
-import {
-  ArrowClockwise,
-  Bell,
-  BellSlash,
-  DownloadSimple,
-  GlobeHemisphereWest,
-  Power,
-  SpeakerHigh,
-  SpeakerSlash,
-  Trash,
-} from '@phosphor-icons/react';
 import { statusApi } from '@/lib/api';
-import { loadSettings, settings, settingsLoaded, updateSettings } from '@/lib/stores/settings';
-import {
-  notificationsEnabled,
-  requestNotificationPermission,
-  soundEnabled,
-} from '@/lib/stores/notification';
+import { MIN_RINGS } from '@/lib/engraving';
+import { useMomentFocus } from '@/lib/hooks/useMomentFocus';
+import { unlockSound } from '@/lib/sound';
 import { availableLanguages, LANGUAGE_AUTO, setLanguage, t } from '@/lib/stores/i18n';
-import { clearAllTunnels, installProgress, tunnels } from '@/lib/stores/tunnels';
-import { toast } from '@/lib/stores/toast';
 import {
   canUpdate,
   checkingProviders,
@@ -36,84 +18,58 @@ import {
   updateProvider,
   type InstalledProvider,
 } from '@/lib/stores/installed';
-import { unlockSound } from '@/lib/sound';
+import {
+  notificationsEnabled,
+  requestNotificationPermission,
+  soundEnabled,
+} from '@/lib/stores/notification';
+import { ringColour, ringMotion, setRingColour, setRingMotion } from '@/lib/stores/rings';
+import { selectedTable } from '@/lib/stores/ritual';
+import { loadSettings, settings, settingsLoaded, updateSettings } from '@/lib/stores/settings';
+import { toast } from '@/lib/stores/toast';
+import { clearAllTunnels, installProgress, tunnels } from '@/lib/stores/tunnels';
+import { navigate } from '@/router';
+import { Engraving } from './table/Engraving';
 import { ThemeGrid, ThemeModeControl } from './ThemeGrid';
-import { useMomentFocus } from './ritual/useMomentFocus';
 
 function Row({
-  icon,
   title,
   description,
-  children,
-  last = false,
-  wide = false,
-}: {
-  icon?: preact.ComponentChildren;
-  title: string;
-  description: string;
-  children: preact.ComponentChildren;
-  last?: boolean;
-  /** Puts a wide control (segmented) on its own line on narrow screens. */
-  wide?: boolean;
-}) {
-  return (
-    <div
-      class={`grid min-h-16 items-center gap-x-4 gap-y-3 px-5 py-3 ${
-        icon ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[1fr_auto]'
-      } ${last ? '' : 'border-b border-border-light'}`}
-    >
-      {icon && (
-        <span class="flex shrink-0 text-text-muted" aria-hidden="true">
-          {icon}
-        </span>
-      )}
-      <div class="min-w-0">
-        <p class="m-0 text-sm font-medium text-text">{title}</p>
-        <p class="m-0 text-xs text-text-muted">{description}</p>
-      </div>
-      {wide ? (
-        <div class={icon ? 'max-sm:col-span-3 max-sm:justify-self-end' : 'max-sm:col-span-2'}>
-          {children}
-        </div>
-      ) : (
-        children
-      )}
-    </div>
-  );
-}
-
-/**
- * A settings group: its name and note on the left at desktop width, the rows
- * on one surface to the right. On a phone the name sits above the surface.
- */
-function Section({
-  title,
-  description,
-  action,
-  bare = false,
   children,
 }: {
   title: string;
   description?: string;
+  children?: preact.ComponentChildren;
+}) {
+  return (
+    <div class="ftm-row">
+      <div>
+        <p class="ftm-row__title">{title}</p>
+        {description && <p class="ftm-row__note">{description}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title?: string;
   action?: preact.ComponentChildren;
-  /** Lay the content straight on the page, for content that is its own surface. */
-  bare?: boolean;
   children: preact.ComponentChildren;
 }) {
   return (
-    <section class="grid gap-3 border-t border-border-light py-8 first:border-t-0 first:pt-0 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
-      <header class="flex items-start justify-between gap-3 lg:flex-col lg:justify-start">
-        <div class="min-w-0">
-          <h2 class="m-0 text-sm font-semibold text-text">{title}</h2>
-          {description && <p class="m-0 mt-1 text-xs text-text-muted">{description}</p>}
-        </div>
-        {action}
-      </header>
-      {bare ? (
-        <div class="min-w-0">{children}</div>
-      ) : (
-        <Card className="ftm-settings-card">{children as Renderable}</Card>
+    <section>
+      {title && (
+        <header>
+          <h2>{title}</h2>
+          {action}
+        </header>
       )}
+      {children}
     </section>
   );
 }
@@ -130,6 +86,14 @@ export function SettingsPage() {
       .get()
       .then((status) => setVersion(status.version))
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) navigate('/');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const languageOptions = [
@@ -197,149 +161,123 @@ export function SettingsPage() {
   }
 
   const count = tunnels.value.length;
+  // The page wears the engraving of the table on screen, to try the rings on.
+  const worn = tunnels.value.find((tunnel) => tunnel.id === selectedTable.value) ?? tunnels.value[0];
 
   return (
-    <div class="flex w-full flex-col">
-      <div class="mb-8 flex items-center justify-between gap-3">
-        <h1 ref={title} id="settings-title" tabIndex={-1} class="m-0 text-2xl font-semibold text-text">{t('web_settings_title')}</h1>
-        {saving && <Spinner size="sm" label={t('loading')} />}
-      </div>
+    <div class="ftm-settings">
+      <aside>
+        <h1 ref={title} tabIndex={-1}>
+          {t('web_settings_title')}
+        </h1>
+        <div class="ftm-disc" aria-hidden="true">
+          <Engraving name={worn?.name ?? 'ftm'} variant={worn?.engraving} look="session" players={MIN_RINGS - 2} />
+        </div>
+      </aside>
 
-      <div>
-        {!settingsLoaded.value ? (
-          <div class="flex justify-center py-10">
-            <Spinner size="md" label={t('loading')} />
-          </div>
-        ) : (
-          <div class="flex flex-col">
-            <Section title={t('preferences_section')}>
-              <Row
-                icon={<GlobeHemisphereWest size={20} />}
-                title={t('language_section')}
-                description={t('settings_language_desc')}
-                wide
-              >
-                <SegmentedControl
-                  ariaLabel={t('language_section')}
-                  size="sm"
-                  options={languageOptions}
-                  value={settings.value.language}
-                  onValueChange={changeLanguage}
-                />
-              </Row>
+      {!settingsLoaded.value ? (
+        <div class="flex justify-center py-10">
+          <Spinner size="md" label={t('loading')} />
+        </div>
+      ) : (
+        <div class="ftm-settings__groups">
+          <Section title={t('theme_family')} action={<ThemeModeControl />}>
+            <ThemeGrid />
+          </Section>
 
-              <Row
-                icon={notificationsEnabled.value ? <Bell size={20} /> : <BellSlash size={20} />}
-                title={t('enable_notifications_web')}
-                description={t('settings_notifications_desc')}
-              >
+          <Section title={t('rings_section')}>
+            <Row title={t('rings_motion')}>
+              <SegmentedControl
+                ariaLabel={t('rings_motion')}
+                size="sm"
+                options={[
+                  { value: 'always', label: t('rings_always') },
+                  { value: 'changes', label: t('rings_changes') },
+                  { value: 'never', label: t('rings_never') },
+                ]}
+                value={ringMotion.value}
+                onValueChange={setRingMotion}
+              />
+            </Row>
+            <Row title={t('rings_colour')}>
+              <Toggle checked={ringColour.value} label={t('rings_colour')} onCheckedChange={setRingColour} />
+            </Row>
+          </Section>
+
+          <Section title="ftm">
+            <Row title={t('language_section')}>
+              <Select
+                className="ftm-language"
+                ariaLabel={t('language_section')}
+                size="sm"
+                options={languageOptions}
+                value={settings.value.language}
+                onValueChange={(value) => void changeLanguage(value)}
+              />
+            </Row>
+            <Row title={t('enable_notifications_web')} description={t('settings_notifications_desc')}>
+              <Toggle
+                checked={notificationsEnabled.value}
+                disabled={saving}
+                label={t('enable_notifications_web')}
+                onCheckedChange={toggleNotifications}
+              />
+            </Row>
+            <Row title={t('sound_effects')}>
+              <Toggle
+                checked={soundEnabled.value}
+                disabled={saving}
+                label={t('sound_effects')}
+                onCheckedChange={toggleSound}
+              />
+            </Row>
+            {settings.value.autostart_supported && (
+              <Row title={t('autostart_login')}>
                 <Toggle
-                  checked={notificationsEnabled.value}
+                  checked={settings.value.autostart_enabled}
                   disabled={saving}
-                  label={t('enable_notifications_web')}
-                  onCheckedChange={toggleNotifications}
+                  label={t('autostart_login')}
+                  onCheckedChange={toggleAutostart}
                 />
               </Row>
-
-              <Row
-                icon={soundEnabled.value ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
-                title={t('sound_effects')}
-                description={t('settings_sound_desc')}
-                last={!settings.value.autostart_supported}
-              >
-                <Toggle
-                  checked={soundEnabled.value}
-                  disabled={saving}
-                  label={t('sound_effects')}
-                  onCheckedChange={toggleSound}
-                />
-              </Row>
-
-              {settings.value.autostart_supported && (
-                <Row
-                  icon={<Power size={20} />}
-                  title={t('autostart_login')}
-                  description={t('settings_autostart_desc')}
-                  last
-                >
-                  <Toggle
-                    checked={settings.value.autostart_enabled}
-                    disabled={saving}
-                    label={t('autostart_login')}
-                    onCheckedChange={toggleAutostart}
-                  />
-                </Row>
-              )}
-
-            </Section>
-
-            <Section
-              title={t('appearance_section')}
-              description={t('match_system')}
-              action={<ThemeModeControl />}
-              bare
-            >
-              <ThemeGrid />
-            </Section>
-
-            <details class="ftm-details ftm-settings-advanced">
-              <summary>{t('advanced_section')}</summary>
-              <p class="ftm-settings-advanced__desc">{t('advanced_desc')}</p>
-              <div class="ftm-settings-advanced__body">
-            {installedProviders.value && installedProviders.value.length > 0 && (
-              <InstalledProviders providers={installedProviders.value} />
             )}
+          </Section>
 
-            <Section title={t('danger_section')}>
-              <Row
-                icon={<Trash size={20} className="text-text-error" />}
-                title={t('reset_connections')}
-                description={t('reset_connections_desc')}
-                last
-              >
+          {installedProviders.value && installedProviders.value.length > 0 && (
+            <InstalledProviders providers={installedProviders.value} />
+          )}
+
+          <Section>
+            {count > 0 && (
+              <Row title={count === 1 ? t('reset_connections_one') : t('reset_connections', { 0: count })}>
                 <HoldButton
-                  variant="danger"
-                  size="sm"
-                  disabled={count === 0}
+                  variant="secondary"
+                  className="ftm-hold"
                   holdLabel={t('keep_holding')}
                   confirmedLabel={t('deleted_all')}
                   hint={
-                    count === 1
-                      ? t('confirm_reset_body_one')
-                      : t('confirm_reset_body_other', { 0: count })
+                    count === 1 ? t('confirm_reset_body_one') : t('confirm_reset_body_other', { 0: count })
                   }
                   onConfirm={() => void resetConnections()}
                 >
                   {t('hold_to_delete')}
                 </HoldButton>
               </Row>
-            </Section>
-              </div>
-            </details>
-
-            {version && (
-              <footer class="pt-2 text-end font-mono text-2xs text-text-muted">v{version}</footer>
             )}
-          </div>
-        )}
-      </div>
+            {version && <p class="ftm-row__note">ftm v{version}</p>}
+          </Section>
+        </div>
+      )}
     </div>
   );
 }
 
 function providerDescription(provider: InstalledProvider): string {
-  const parts: string[] = [];
-  if (provider.installed) {
-    // ssh-based providers report no version; say nothing rather than "?".
-    if (provider.version) parts.push(t('provider_version', { 0: provider.version }));
-    if (provider.hasUpdate && provider.latest)
-      parts.push(t('provider_latest', { 0: provider.latest }));
-  } else {
-    parts.push(t('provider_not_installed'));
-  }
-  if (provider.source !== 'none') parts.push(t(`providers_source_${provider.source}`));
-  const text = parts.join(' · ');
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+  if (!provider.installed) return t('provider_not_installed');
+  if (provider.source === 'system') return t('provider_built_in');
+  const parts = [provider.version || t('provider_installed')];
+  if (provider.hasUpdate && provider.latest) parts.push(t('provider_latest', { 0: provider.latest }));
+  return parts.join(', ');
 }
 
 function InstalledProviders({ providers }: { providers: InstalledProvider[] }) {
@@ -348,50 +286,48 @@ function InstalledProviders({ providers }: { providers: InstalledProvider[] }) {
   return (
     <Section
       title={t('installed_providers')}
-      description={t('installed_providers_desc')}
       action={
         <Button
           variant="quiet"
-          size="sm"
-          className="shrink-0 whitespace-nowrap lg:-ms-3"
+          motion="none"
+          className="ftm-action"
           loading={checkingProviders.value}
           onClick={() => void loadInstalledProviders(true)}
         >
-          <ArrowClockwise size={16} />
           {t('providers_recheck')}
         </Button>
       }
     >
-      {providers.map((provider, index) => {
+      {providers.map((provider) => {
         const percent = progress[provider.id]?.percent;
-        const external = provider.source === 'path';
+        const external = provider.source === 'path' && provider.hasUpdate;
         return (
           <Row
             key={provider.id}
             title={provider.name}
             description={
-              external && provider.hasUpdate
-                ? `${providerDescription(provider)} · ${t('providers_external_hint', { 0: provider.name, 1: provider.path })}`
+              external
+                ? t('providers_external_hint', { 0: provider.name, 1: provider.path })
                 : providerDescription(provider)
             }
-            last={index === providers.length - 1}
           >
             {provider.updating ? (
-              <Button variant="secondary" size="sm" loading disabled>
+              <Button variant="quiet" motion="none" className="ftm-action" disabled>
                 {t('provider_updating')}
                 {typeof percent === 'number' ? ` ${Math.round(percent)}%` : ''}
               </Button>
-            ) : canUpdate(provider) ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void updateProvider(provider.id)}
-              >
-                <DownloadSimple size={16} />
-                {provider.source === 'none' ? t('provider_install') : t('provider_update')}
-              </Button>
             ) : (
-              <span />
+              canUpdate(provider) && (
+                <Button
+                  variant="quiet"
+                  motion="none"
+                  className="ftm-action"
+                  aria-label={`${provider.source === 'none' ? t('provider_install') : t('provider_update')} ${provider.name}`}
+                  onClick={() => void updateProvider(provider.id)}
+                >
+                  {provider.source === 'none' ? t('provider_install') : t('provider_update')}
+                </Button>
+              )
             )}
           </Row>
         );
