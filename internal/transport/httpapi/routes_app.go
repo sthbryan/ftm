@@ -29,6 +29,7 @@ type UpdateInfo struct {
 	ReleaseURL string `json:"releaseUrl"`
 	HasUpdate  bool   `json:"hasUpdate"`
 	Method     string `json:"method" enum:"self,store,homebrew,download" doc:"How this installation updates; only self can apply an update from here"`
+	Command    string `json:"command" doc:"Updates a Homebrew installation; empty for the others"`
 }
 
 type updateInfoOutput struct {
@@ -100,6 +101,7 @@ func (s *Server) registerApp(api huma.API) {
 			out.Body.ReleaseURL = info.ReleaseURL
 			out.Body.HasUpdate = info.HasUpdate
 			out.Body.Method = string(info.Method)
+			out.Body.Command = info.Command
 		}
 		return out, nil
 	})

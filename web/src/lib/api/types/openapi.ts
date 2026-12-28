@@ -627,6 +627,7 @@ export interface components {
         };
         UpdateAvailableMessage: {
             assetName: string;
+            command: string;
             current: string;
             latest: string;
             method: string;
@@ -637,6 +638,8 @@ export interface components {
         };
         UpdateInfo: {
             assetName: string;
+            /** @description Updates a Homebrew installation; empty for the others */
+            command: string;
             current: string;
             hasUpdate: boolean;
             latest: string;

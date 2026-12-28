@@ -2,19 +2,22 @@ package updater
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/sthbryan/ftm/internal/buildinfo"
 )
 
 const (
-	githubAPI       = "https://api.github.com"
 	defaultRepo     = "sthbryan/ftm"
 	apiTimeout      = 15 * time.Second
 	downloadTimeout = 5 * time.Minute
@@ -43,11 +46,20 @@ type Info struct {
 	HasUpdate      bool
 	ReleaseURL     string
 	Method         Method
+	// Command updates a Homebrew installation.
+	Command string
 }
 
 type Updater struct {
 	repo string
 	cli  *http.Client
+	urls sources
+}
+
+// sources is where each kind of installation gets its new versions. A release
+// is on GitHub days before the Store approves it, and before the tap has it.
+type sources struct {
+	github, tap, store string
 }
 
 func New(repo string) *Updater {
@@ -57,10 +69,49 @@ func New(repo string) *Updater {
 	return &Updater{
 		repo: repo,
 		cli:  &http.Client{Timeout: apiTimeout},
+		urls: sources{
+			github: "https://api.github.com/repos/" + repo + "/releases/latest",
+			tap:    "https://raw.githubusercontent.com/sthbryan/homebrew-tap/main",
+			store:  "https://displaycatalog.mp.microsoft.com/v7.0/products/9MXGZ53R7XM9?market=US&languages=en-US",
+		},
 	}
 }
 
+// Check looks for a newer ftm in the place this installation came from.
 func (u *Updater) Check(currentVersion string) (*Info, error) {
+	return u.check(currentVersion, DetectMethod(), buildinfo.IsDesktop())
+}
+
+func (u *Updater) check(currentVersion string, method Method, desktop bool) (*Info, error) {
+	var latest string
+	var err error
+	switch method {
+	case MethodStore:
+		latest, err = u.storeVersion()
+	case MethodHomebrew:
+		latest, err = u.tapVersion(desktop)
+	default:
+		return u.checkGitHub(currentVersion, method)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	info := &Info{
+		CurrentVersion: strings.TrimPrefix(currentVersion, "v"),
+		LatestVersion:  latest,
+		Tag:            "v" + latest,
+		HasUpdate:      compareSemver(latest, currentVersion) > 0,
+		ReleaseURL:     fmt.Sprintf("https://github.com/%s/releases/tag/v%s", u.repo, latest),
+		Method:         method,
+	}
+	if method == MethodHomebrew {
+		info.Command = brewCommand(desktop)
+	}
+	return info, nil
+}
+
+func (u *Updater) checkGitHub(currentVersion string, method Method) (*Info, error) {
 	rel, err := u.fetchLatest()
 	if err != nil {
 		return nil, err
@@ -68,8 +119,6 @@ func (u *Updater) Check(currentVersion string) (*Info, error) {
 
 	latestVersion := strings.TrimPrefix(rel.TagName, "v")
 	cur := strings.TrimPrefix(currentVersion, "v")
-
-	method := DetectMethod()
 
 	assetName := platformAssetName()
 	assetURL := ""
@@ -97,12 +146,89 @@ func (u *Updater) Check(currentVersion string) (*Info, error) {
 }
 
 func (u *Updater) fetchLatest() (*Release, error) {
-	url := fmt.Sprintf("%s/repos/%s/releases/latest", githubAPI, u.repo)
+	body, err := u.get(u.urls.github)
+	if err != nil {
+		return nil, err
+	}
+
+	var rel Release
+	if err := json.Unmarshal(body, &rel); err != nil {
+		return nil, fmt.Errorf("decode failed: %w", err)
+	}
+	if rel.Prerelease || rel.Draft {
+		return nil, fmt.Errorf("latest release is prerelease/draft")
+	}
+	if rel.TagName == "" {
+		return nil, fmt.Errorf("release has no tag_name")
+	}
+	return &rel, nil
+}
+
+var (
+	caskVersion    = regexp.MustCompile(`(?m)^\s*version "(\d+\.\d+\.\d+)"`)
+	formulaVersion = regexp.MustCompile(`/releases/download/v(\d+\.\d+\.\d+)/`)
+	// Family name, then the version with the fourth number the Store wants.
+	storePackage = regexp.MustCompile(`_(\d+\.\d+\.\d+)\.\d+_`)
+)
+
+// tapVersion is the version Homebrew would install.
+func (u *Updater) tapVersion(desktop bool) (string, error) {
+	file, version := "/Formula/"+brewFormula+".rb", formulaVersion
+	if desktop {
+		file, version = "/Casks/"+brewCask+".rb", caskVersion
+	}
+	body, err := u.get(u.urls.tap + file)
+	if err != nil {
+		return "", err
+	}
+	found := version.FindSubmatch(body)
+	if found == nil {
+		return "", fmt.Errorf("no version in the tap's %s", file)
+	}
+	return string(found[1]), nil
+}
+
+// storeVersion is the version people can get from the Microsoft Store today.
+func (u *Updater) storeVersion() (string, error) {
+	body, err := u.get(u.urls.store)
+	if err != nil {
+		return "", err
+	}
+	var catalog struct {
+		Product struct {
+			DisplaySkuAvailabilities []struct {
+				Sku struct {
+					Properties struct {
+						Packages []struct{ PackageFullName string }
+					}
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(body, &catalog); err != nil {
+		return "", fmt.Errorf("decode failed: %w", err)
+	}
+
+	latest := ""
+	for _, sku := range catalog.Product.DisplaySkuAvailabilities {
+		for _, pkg := range sku.Sku.Properties.Packages {
+			found := storePackage.FindStringSubmatch(pkg.PackageFullName)
+			if found != nil && (latest == "" || compareSemver(found[1], latest) > 0) {
+				latest = found[1]
+			}
+		}
+	}
+	if latest == "" {
+		return "", errors.New("the Microsoft Store lists no version")
+	}
+	return latest, nil
+}
+
+func (u *Updater) get(url string) ([]byte, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := u.cli.Do(req)
@@ -113,20 +239,9 @@ func (u *Updater) fetchLatest() (*Release, error) {
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, fmt.Errorf("github API status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, fmt.Errorf("%s status %d: %s", req.URL.Host, resp.StatusCode, strings.TrimSpace(string(body)))
 	}
-
-	var rel Release
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, fmt.Errorf("decode failed: %w", err)
-	}
-	if rel.Prerelease || rel.Draft {
-		return nil, fmt.Errorf("latest release is prerelease/draft")
-	}
-	if rel.TagName == "" {
-		return nil, fmt.Errorf("release has no tag_name")
-	}
-	return &rel, nil
+	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 }
 
 func (u *Updater) Apply(info *Info) error {
@@ -184,7 +299,11 @@ func downloadFile(url string, dst *os.File) error {
 }
 
 func platformAssetName() string {
-	return fmt.Sprintf("ftm-%s-%s", osAlias(), archAlias())
+	name := fmt.Sprintf("ftm-%s-%s", osAlias(), archAlias())
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return name
 }
 
 func osAlias() string {

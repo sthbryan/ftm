@@ -88,6 +88,7 @@ type UpdateAvailable struct {
 	AssetName  string
 	ReleaseURL string
 	Method     string
+	Command    string
 }
 
 // ProviderBinary describes the installed binary of one provider: where it

@@ -69,7 +69,7 @@ func (m *Model) modal() *views.Modal {
 		out.Buttons = []views.Button{safe(i18n.T("update_later")), yes(i18n.T("update_web_button"), false)}
 	case noticeUpdate:
 		out.Title = i18n.TF("update_out", m.UpdateAvailable.LatestVersion)
-		add(i18n.T(m.UpdateAvailable.Method.HintKey()))
+		add(m.UpdateAvailable.Hint())
 		out.Buttons = []views.Button{safe(i18n.T("close"))}
 	}
 	return out

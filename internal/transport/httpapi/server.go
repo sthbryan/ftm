@@ -239,6 +239,7 @@ func (s *Server) handleEvent(e events.Event) {
 			AssetName:  e.AssetName,
 			ReleaseURL: e.ReleaseURL,
 			Method:     e.Method,
+			Command:    e.Command,
 		})
 	case events.ProviderUpdatesAvailable:
 		log.Printf("httpapi: provider updates available for %d provider(s)", len(e.Providers))

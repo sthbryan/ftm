@@ -418,8 +418,8 @@ func (s *Service) SetWebPort(port int) error {
 	})
 }
 
-// CheckForUpdate asks GitHub for a newer ftm release and remembers the
-// answer. It publishes events.UpdateAvailable the first time one is found.
+// CheckForUpdate asks where this ftm came from for a newer one and remembers
+// the answer. It publishes events.UpdateAvailable the first time one is found.
 func (s *Service) CheckForUpdate() (*updater.Info, error) {
 	info, err := s.checkUpdate()
 	if err != nil {
@@ -439,6 +439,7 @@ func (s *Service) CheckForUpdate() (*updater.Info, error) {
 			AssetName:  info.AssetName,
 			ReleaseURL: info.ReleaseURL,
 			Method:     string(info.Method),
+			Command:    info.Command,
 		})
 	}
 	return info, nil

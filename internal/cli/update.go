@@ -34,7 +34,7 @@ func Update(out io.Writer, checkOnly bool) error {
 	}
 
 	if info.Method != updater.MethodSelf {
-		fmt.Fprintln(out, i18n.T(info.Method.HintKey()))
+		fmt.Fprintln(out, info.Hint())
 		return nil
 	}
 

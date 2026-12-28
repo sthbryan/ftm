@@ -205,6 +205,7 @@ func (r *Remote) UpdateInfo(ctx context.Context) (*updater.Info, error) {
 		ReleaseURL:     u.ReleaseURL,
 		HasUpdate:      true,
 		Method:         updater.Method(u.Method),
+		Command:        u.Command,
 	}, nil
 }
 
@@ -354,6 +355,7 @@ func remoteMessage(e client.Event) tea.Msg {
 			ReleaseURL:     u.ReleaseURL,
 			HasUpdate:      true,
 			Method:         updater.Method(u.Method),
+			Command:        u.Command,
 		}}
 	}
 	return nil
