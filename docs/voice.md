@@ -120,8 +120,9 @@ with a middle dot or "ya son".
   as English.
 - The product is "ftm" in running text, "Foundry Tunnel Manager" only as the full title.
 - Keys in the terminal UI are written bare: "Press a to add one", "c to copy".
-- Status words in the terminal list are short uppercase tags (ONLINE, FAILED) because
-  they sit in a fixed-width column. Everywhere else, sentence case.
+- Status words in the table `ftm list` prints are short uppercase tags (ONLINE, FAILED)
+  because they sit in a fixed-width column. Everywhere else, the terminal view included,
+  sentence case.
 
 ## Spanish and Portuguese
 

@@ -52,7 +52,7 @@ ftm opens the way in for you. Pick a provider, tell it Foundry's port, send the 
       </picture>
     </td>
     <td width="50%">
-      <img alt="The terminal UI with Curse of Strahd online and four players connected" src="docs/screenshots/tui.png" />
+      <img alt="The terminal UI with the Curse of Strahd table open and four players connected" src="docs/screenshots/tui.png" />
     </td>
   </tr>
   <tr>
@@ -143,19 +143,19 @@ ftm share            # open a connection, copy the link and print an invite
 
 **Web dashboard.** Always on while ftm runs, at `http://localhost:40500` (another port if that one is busy). Ten themes in light and dark, a command palette on `⌘K` / `Ctrl+K`, and English, Spanish and Portuguese.
 
-**Terminal UI.** Run `ftm` with no arguments.
+**Terminal UI.** Run `ftm` with no arguments. It takes the mouse too: click a connection, a key or the link.
 
 | Key | Action |
 |---|---|
 | `↑` / `↓` | Move |
-| `enter` / `t` | Start or stop |
+| `enter` / `t` | Open or close the table |
 | `c` | Copy the link |
 | `l` | Logs |
 | `a` / `e` / `d` | Add, edit, delete |
 | `w` | Open the dashboard |
-| `o` | Open the config file |
+| `o` | Open the config folder |
 | `s` | Settings |
-| `?` | All shortcuts |
+| `?` | All keys |
 | `esc` | Back to the list |
 | `q` | Back, or quit from the list |
 
