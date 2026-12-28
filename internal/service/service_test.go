@@ -185,10 +185,10 @@ func TestCreateTunnelRejectsInvalidInput(t *testing.T) {
 	f := newFixture(t, nil)
 
 	for _, in := range []TunnelInput{
-		{Provider: core.ProviderBore, LocalPort: 30000},
+		{Provider: core.ProviderTunnelmole, LocalPort: 30000},
 		{Name: "x", LocalPort: 30000},
-		{Name: "x", Provider: core.ProviderBore, LocalPort: 0},
-		{Name: "x", Provider: core.ProviderBore, LocalPort: 70000},
+		{Name: "x", Provider: core.ProviderTunnelmole, LocalPort: 0},
+		{Name: "x", Provider: core.ProviderTunnelmole, LocalPort: 70000},
 	} {
 		if _, err := f.svc.CreateTunnel(in); !errors.Is(err, ErrInvalidTunnel) {
 			t.Errorf("CreateTunnel(%+v) err = %v, want ErrInvalidTunnel", in, err)
@@ -200,14 +200,14 @@ func TestCreateTunnelRejectsInvalidInput(t *testing.T) {
 }
 
 func TestUpdateTunnelChangesOnlyPatchedFields(t *testing.T) {
-	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "Old", Provider: core.ProviderBore, LocalPort: 30000}))
+	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "Old", Provider: core.ProviderTunnelmole, LocalPort: 30000}))
 
 	name := "New"
 	got, err := f.svc.UpdateTunnel("a", TunnelPatch{Name: &name})
 	if err != nil {
 		t.Fatalf("UpdateTunnel: %v", err)
 	}
-	if got.Name != "New" || got.Provider != core.ProviderBore || got.LocalPort != 30000 {
+	if got.Name != "New" || got.Provider != core.ProviderTunnelmole || got.LocalPort != 30000 {
 		t.Fatalf("got %+v", got)
 	}
 
@@ -219,7 +219,7 @@ func TestUpdateTunnelChangesOnlyPatchedFields(t *testing.T) {
 
 func TestUpdateTunnelKeepsTheEngravingUnlessPatched(t *testing.T) {
 	f := newFixture(t, nil)
-	tunnel, err := f.svc.CreateTunnel(TunnelInput{Name: "A", Provider: core.ProviderBore, LocalPort: 30000, Engraving: 3})
+	tunnel, err := f.svc.CreateTunnel(TunnelInput{Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000, Engraving: 3})
 	if err != nil {
 		t.Fatalf("CreateTunnel: %v", err)
 	}
@@ -235,7 +235,7 @@ func TestUpdateTunnelKeepsTheEngravingUnlessPatched(t *testing.T) {
 }
 
 func TestUpdateTunnelErrors(t *testing.T) {
-	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000}))
+	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000}))
 
 	name := "x"
 	if _, err := f.svc.UpdateTunnel("missing", TunnelPatch{Name: &name}); !errors.Is(err, ErrTunnelNotFound) {
@@ -248,7 +248,7 @@ func TestUpdateTunnelErrors(t *testing.T) {
 }
 
 func TestDeleteTunnelStopsRemovesAndPublishes(t *testing.T) {
-	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000}))
+	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000}))
 
 	if err := f.svc.DeleteTunnel("a"); err != nil {
 		t.Fatalf("DeleteTunnel: %v", err)
@@ -266,8 +266,8 @@ func TestDeleteTunnelStopsRemovesAndPublishes(t *testing.T) {
 
 func TestClearTunnelsPublishesEachDeletion(t *testing.T) {
 	f := newFixture(t, cfgWith(
-		core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000},
-		core.TunnelConfig{ID: "b", Name: "B", Provider: core.ProviderBore, LocalPort: 30001},
+		core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000},
+		core.TunnelConfig{ID: "b", Name: "B", Provider: core.ProviderTunnelmole, LocalPort: 30001},
 	))
 
 	n, err := f.svc.ClearTunnels()
@@ -284,8 +284,8 @@ func TestClearTunnelsPublishesEachDeletion(t *testing.T) {
 }
 
 func TestStartTunnelWhenInstalledStartsAtOnce(t *testing.T) {
-	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000}))
-	f.sup.installed[core.ProviderBore] = true
+	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000}))
+	f.sup.installed[core.ProviderTunnelmole] = true
 
 	installing, err := f.svc.StartTunnel("a")
 	if err != nil || installing {

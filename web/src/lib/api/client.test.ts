@@ -9,8 +9,8 @@ describe('extractErrorMessage', () => {
   });
 
   it('unwraps an error field', () => {
-    expect(extractErrorMessage('{"error":"could not connect to bore.pub:7835"}')).toBe(
-      'could not connect to bore.pub:7835'
+    expect(extractErrorMessage('{"error":"could not connect to relay.example:7835"}')).toBe(
+      'could not connect to relay.example:7835'
     );
   });
 

@@ -174,7 +174,7 @@ func TestAttachedTUIShowsWebChangesAsTheyHappen(t *testing.T) {
 	in := runInstance(t)
 	m := attachedModel(t, in)
 
-	created, err := in.svc.CreateTunnel(service.TunnelInput{Name: "Ravenloft", Provider: core.ProviderBore, LocalPort: 30000})
+	created, err := in.svc.CreateTunnel(service.TunnelInput{Name: "Ravenloft", Provider: core.ProviderTunnelmole, LocalPort: 30000})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestAttachedTUIChangesReachTheWebView(t *testing.T) {
 	web := webEvents(t, in)
 	m := attachedModel(t, in)
 
-	m.Draft = TunnelDraft{Name: "Ravenloft", Provider: string(core.ProviderBore), Port: "30000"}
+	m.Draft = TunnelDraft{Name: "Ravenloft", Provider: string(core.ProviderTunnelmole), Port: "30000"}
 	m.createTunnel()
 	tunnels := in.svc.Tunnels()
 	if len(tunnels) != 1 {
@@ -219,7 +219,7 @@ func TestAttachedTUIChangesReachTheWebView(t *testing.T) {
 
 	m.State = viewEditTunnel
 	m.editingTunnelID = id
-	m.Draft = TunnelDraft{Name: "Barovia", Provider: string(core.ProviderBore), Port: "30001"}
+	m.Draft = TunnelDraft{Name: "Barovia", Provider: string(core.ProviderTunnelmole), Port: "30001"}
 	m.updateTunnel()
 	if got, _ := in.svc.Tunnel(id); got.Name != "Barovia" || got.LocalPort != 30001 {
 		t.Fatalf("the running ftm has %+v after the edit", got)
@@ -269,7 +269,7 @@ func TestAttachedTUISavesSettingsInTheRunningFtm(t *testing.T) {
 
 func TestAttachedTUIFollowsTheSelectedConnectionsOutput(t *testing.T) {
 	in := runInstance(t)
-	if _, err := in.svc.CreateTunnel(service.TunnelInput{Name: "Ravenloft", Provider: core.ProviderBore, LocalPort: 30000}); err != nil {
+	if _, err := in.svc.CreateTunnel(service.TunnelInput{Name: "Ravenloft", Provider: core.ProviderTunnelmole, LocalPort: 30000}); err != nil {
 		t.Fatal(err)
 	}
 	m := attachedModel(t, in)

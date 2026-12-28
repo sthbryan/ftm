@@ -47,7 +47,7 @@ func TestChangesFromAnySurfaceReachTheEventStream(t *testing.T) {
 	s.listenEvents()
 	client := attachClient(t, s)
 
-	tunnel, err := s.svc.CreateTunnel(service.TunnelInput{Name: "World", Provider: core.ProviderBore, LocalPort: 30000})
+	tunnel, err := s.svc.CreateTunnel(service.TunnelInput{Name: "World", Provider: core.ProviderTunnelmole, LocalPort: 30000})
 	if err != nil {
 		t.Fatalf("CreateTunnel: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestChangesFromAnySurfaceReachTheEventStream(t *testing.T) {
 		t.Fatalf("tunnel_deleted = %v", msg)
 	}
 
-	s.bus.Publish(events.InstallProgress{Provider: "bore", Percent: 50})
+	s.bus.Publish(events.InstallProgress{Provider: "tunnelmole", Percent: 50})
 	msg := readMessage(t, client, "install")
 	if msg["percent"] != 50.0 || msg["install"].(map[string]any)["step"] != "Installing..." {
 		t.Fatalf("install = %v", msg)

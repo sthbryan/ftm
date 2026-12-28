@@ -51,7 +51,7 @@ the end, where people who need it can find it.
 |---|---|
 | Connection added | Tunnel added! |
 | Download finished | Download complete! |
-| Couldn't update bore: 404 | Error: Update failed! |
+| Couldn't update Pinggy: 404 | Error: Update failed! |
 
 ### 4. No hype, no filler **[test]**
 
@@ -79,7 +79,7 @@ that helps (the CLI may name `PATH` or a command; the app never does).
 | dashboard / web UI | web view |
 | TUI | ftm (in the terminal) |
 
-"Provider" stays: it is a choice the user makes (Cloudflare, Pinggy, bore) and the CLI
+"Provider" stays: it is a choice the user makes (Cloudflare, Pinggy, Serveo) and the CLI
 command is `ftm providers`.
 
 ### 6. Tabletop-aware, not in costume
@@ -112,7 +112,7 @@ with a middle dot or "ya son".
 ### 8. Mechanics **[test]**
 
 - Sentence case for everything: titles, buttons, menu items, settings. Proper names keep
-  their case (Foundry VTT, Cloudflare, Microsoft Store, bore).
+  their case (Foundry VTT, Cloudflare, Microsoft Store, localhost.run).
 - `…` (one character) only for work in progress: "Connecting…". Never `...`.
 - No emoji. Icons come from the icon library.
 - Placeholders: `{0}` for positional values from Go `TF`, `{name}` for named values from

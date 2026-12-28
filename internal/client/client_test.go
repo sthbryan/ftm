@@ -150,7 +150,7 @@ func TestEventsDeliverChanges(t *testing.T) {
 		})
 	}()
 	<-ready
-	tunnel, err := c.CreateTunnel(ctx, TunnelInput{Name: "x", Provider: "bore", LocalPort: 30000})
+	tunnel, err := c.CreateTunnel(ctx, TunnelInput{Name: "x", Provider: "tunnelmole", LocalPort: 30000})
 	if err != nil {
 		t.Fatal(err)
 	}

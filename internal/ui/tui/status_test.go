@@ -37,7 +37,7 @@ func TestChangesFromAnotherSurfaceRefreshTheList(t *testing.T) {
 	defer m.stopEvents()
 
 	// The web dashboard adds a connection through the same service.
-	if _, err := app.Service.CreateTunnel(service.TunnelInput{Name: "World", Provider: core.ProviderBore, LocalPort: 30000}); err != nil {
+	if _, err := app.Service.CreateTunnel(service.TunnelInput{Name: "World", Provider: core.ProviderTunnelmole, LocalPort: 30000}); err != nil {
 		t.Fatalf("CreateTunnel: %v", err)
 	}
 

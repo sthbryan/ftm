@@ -5,7 +5,6 @@ package registry
 import (
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/provider"
-	"github.com/sthbryan/ftm/internal/provider/bore"
 	"github.com/sthbryan/ftm/internal/provider/cloudflared"
 	"github.com/sthbryan/ftm/internal/provider/pinggy"
 	"github.com/sthbryan/ftm/internal/provider/ssh"
@@ -20,6 +19,5 @@ func Default() map[core.Provider]provider.Provider {
 		core.ProviderLocalhostRun: ssh.NewLocalhostRun(),
 		core.ProviderServeo:       ssh.NewServeo(),
 		core.ProviderPinggy:       pinggy.New(),
-		core.ProviderBore:         bore.New(),
 	}
 }

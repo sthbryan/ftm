@@ -33,7 +33,7 @@ func (m *Model) loadProviderSummary() tea.Cmd {
 }
 
 // providerSummary renders the downloaded providers as
-// "cloudflared 2025.8.1 → 2026.11.0 · bore 0.6.0".
+// "cloudflared 2025.8.1 → 2026.11.0 · pinggy 0.6.7".
 func providerSummary(report []service.ProviderBinary) string {
 	parts := make([]string, 0, len(report))
 	for _, b := range report {
