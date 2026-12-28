@@ -62,6 +62,7 @@ func Start(targetPort int, opts Options) (*Proxy, error) {
 	transport.MaxIdleConnsPerHost = maxIdleUpstream
 	transport.IdleConnTimeout = idleUpstreamTimeout
 	reverse.Transport = transport
+	reverse.BufferPool = copyBuffers
 	reverse.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
 		foundry.forget()
 		w.WriteHeader(http.StatusBadGateway)
