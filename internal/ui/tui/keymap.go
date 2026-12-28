@@ -1,11 +1,6 @@
 package tui
 
-import (
-	"charm.land/bubbles/v2/key"
-
-	"github.com/sthbryan/ftm/internal/i18n"
-	"github.com/sthbryan/ftm/internal/ui/tui/components"
-)
+import "charm.land/bubbles/v2/key"
 
 type KeyMap struct {
 	Up       key.Binding
@@ -107,34 +102,4 @@ var DefaultKeys = KeyMap{
 		key.WithKeys("ctrl+c"),
 		key.WithHelp("ctrl+c", "quit"),
 	),
-}
-
-func (k KeyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.Up, k.Down, k.Enter, k.Help, k.Quit}
-}
-
-func (k KeyMap) FullHelp() [][]key.Binding {
-	return [][]key.Binding{
-		{k.Up, k.Down, k.Enter, k.Toggle},
-		{k.Logs, k.Copy, k.Web},
-		{k.Add, k.Edit, k.Delete},
-		{k.Settings, k.Config, k.Update},
-		{k.Back, k.Help, k.Quit},
-	}
-}
-
-func (k KeyMap) listShortcuts() []components.Shortcut {
-	return []components.Shortcut{
-		{Keys: "↑↓/kj", Label: i18n.T("navigate")},
-		{Keys: k.Enter.Help().Key + "/" + k.Toggle.Help().Key, Label: i18n.T("start_stop")},
-		{Keys: k.Logs.Help().Key, Label: i18n.T("logs")},
-		{Keys: k.Copy.Help().Key, Label: i18n.T("copy_url")},
-		{Keys: k.Add.Help().Key, Label: i18n.T("create")},
-		{Keys: k.Edit.Help().Key, Label: i18n.T("edit")},
-		{Keys: k.Delete.Help().Key, Label: i18n.T("delete")},
-		{Keys: k.Settings.Help().Key, Label: i18n.T("settings")},
-		{Keys: k.Web.Help().Key, Label: i18n.T("web")},
-		{Keys: k.Config.Help().Key, Label: i18n.T("config")},
-		{Keys: k.Quit.Help().Key, Label: i18n.T("close")},
-	}
 }

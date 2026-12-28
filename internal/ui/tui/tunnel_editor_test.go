@@ -8,6 +8,7 @@ import (
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/supervisor"
+	"github.com/sthbryan/ftm/internal/ui/tui/views"
 )
 
 func editorWith(t *testing.T, focus int) *Model {
@@ -38,7 +39,7 @@ func TestFocusWrapsAroundAndNeverStopsOnNothing(t *testing.T) {
 	m := editorWith(t, 0)
 
 	seen := make(map[int]bool)
-	for i := 0; i < editorStops; i++ {
+	for i := 0; i < views.FormStops; i++ {
 		seen[m.EditorFocus] = true
 		m.handleKey(tea.KeyPressMsg{Code: tea.KeyDown})
 	}
@@ -46,7 +47,7 @@ func TestFocusWrapsAroundAndNeverStopsOnNothing(t *testing.T) {
 	if m.EditorFocus != 0 {
 		t.Errorf("a full cycle ended on %d, want back at 0", m.EditorFocus)
 	}
-	for stop := 0; stop < editorStops; stop++ {
+	for stop := 0; stop < views.FormStops; stop++ {
 		if !seen[stop] {
 			t.Errorf("focus %d is never reachable", stop)
 		}
@@ -58,8 +59,8 @@ func TestUpFromTheFirstFieldWrapsToSubmit(t *testing.T) {
 
 	m.handleKey(tea.KeyPressMsg{Code: tea.KeyUp})
 
-	if m.EditorFocus != editorSubmit {
-		t.Errorf("focus = %d, want the submit button at %d", m.EditorFocus, editorSubmit)
+	if m.EditorFocus != views.FormSubmit {
+		t.Errorf("focus = %d, want the submit button at %d", m.EditorFocus, views.FormSubmit)
 	}
 }
 
@@ -122,7 +123,7 @@ func TestEveryOfferedProviderCanActuallyStart(t *testing.T) {
 }
 
 func TestNamesTakeAnyLetterAndEraseItWhole(t *testing.T) {
-	m := editorWith(t, 0)
+	m := editorWith(t, views.FormName)
 
 	for _, r := range "Peña é" {
 		m.handleKey(tea.KeyPressMsg{Code: r, Text: string(r)})
@@ -137,13 +138,13 @@ func TestNamesTakeAnyLetterAndEraseItWhole(t *testing.T) {
 }
 
 func TestPastingGoesToTheFocusedField(t *testing.T) {
-	m := editorWith(t, 0)
+	m := editorWith(t, views.FormName)
 	m.Update(tea.PasteMsg{Content: "Curse of\nStrahd"})
 	if m.Draft.Name != "Curse ofStrahd" {
 		t.Errorf("Name = %q, want the paste without its line break", m.Draft.Name)
 	}
 
-	m.EditorFocus, m.Draft.Port = 2, ""
+	m.EditorFocus, m.Draft.Port = views.FormPort, ""
 	m.Update(tea.PasteMsg{Content: "port 30001!"})
 	if m.Draft.Port != "30001" {
 		t.Errorf("Port = %q, want only the digits", m.Draft.Port)
@@ -151,15 +152,15 @@ func TestPastingGoesToTheFocusedField(t *testing.T) {
 }
 
 func TestABadPortIsNotSaved(t *testing.T) {
-	for _, port := range []string{"0", "65536", "99999"} {
-		m := editorWith(t, editorSubmit)
+	for _, port := range []string{"", "0", "65536", "99999"} {
+		m := editorWith(t, views.FormSubmit)
 		m.Draft = TunnelDraft{Name: "Ravenloft", Provider: string(core.ProviderCloudflared), Port: port}
 		m.handleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 
-		if m.State != viewNewTunnel || m.Message == "" {
-			t.Errorf("port %q: State = %v, message %q, want the form to say so", port, m.State, m.Message)
+		if m.State != viewNewTunnel || !m.problem {
+			t.Errorf("port %q: State = %v, problem = %v, want the form to say so", port, m.State, m.problem)
 		}
-		if m.EditorFocus != 2 {
+		if m.EditorFocus != views.FormPort {
 			t.Errorf("port %q: the focus went to %d, want the port", port, m.EditorFocus)
 		}
 	}

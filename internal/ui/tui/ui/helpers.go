@@ -1,25 +1,8 @@
 package ui
 
-import (
-	"strings"
+import "github.com/mattn/go-runewidth"
 
-	"github.com/mattn/go-runewidth"
-)
-
-func Repeat(s string, count int) string {
-	if count <= 0 {
-		return ""
-	}
-	return strings.Repeat(s, count)
-}
-
-func Clamp(v, min int) int {
-	if v < min {
-		return min
-	}
-	return v
-}
-
+// Truncate cuts s to width cells, with an ellipsis where it was cut.
 func Truncate(s string, width int) string {
 	if width <= 0 {
 		return ""

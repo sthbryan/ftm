@@ -36,8 +36,8 @@ func TestDeleteAsksForConfirmationFirst(t *testing.T) {
 	if m.State != viewConfirm {
 		t.Fatalf("State = %v after pressing delete, want viewConfirm", m.State)
 	}
-	if m.pendingDeleteName != "Foundry VTT" {
-		t.Errorf("pendingDeleteName = %q, want the tunnel name", m.pendingDeleteName)
+	if m.pendingName != "Foundry VTT" {
+		t.Errorf("pendingName = %q, want the tunnel name", m.pendingName)
 	}
 	if len(m.App.(*Local).Service.Config().Tunnels) != 1 {
 		t.Fatal("the tunnel was removed before the user confirmed")
@@ -48,7 +48,7 @@ func TestCancellingKeepsTheTunnel(t *testing.T) {
 	m := modelWithTunnel(t, "t1", "Foundry VTT")
 	m.handleListDelete()
 
-	m.cancelDelete()
+	pressKey(m, "n")
 
 	if m.State != viewList {
 		t.Errorf("State = %v after cancelling, want viewList", m.State)
@@ -56,8 +56,8 @@ func TestCancellingKeepsTheTunnel(t *testing.T) {
 	if len(m.App.(*Local).Service.Config().Tunnels) != 1 {
 		t.Error("cancelling still deleted the tunnel")
 	}
-	if m.pendingDeleteID != "" {
-		t.Error("pendingDeleteID survived a cancel")
+	if m.pendingID != "" {
+		t.Error("pendingID survived a cancel")
 	}
 }
 
@@ -65,7 +65,7 @@ func TestEscapeCancelsTheConfirmation(t *testing.T) {
 	m := modelWithTunnel(t, "t1", "Foundry VTT")
 	m.handleListDelete()
 
-	m.handleBack()
+	pressEscape(m)
 
 	if m.State != viewList {
 		t.Errorf("State = %v after escape, want viewList", m.State)
@@ -73,7 +73,7 @@ func TestEscapeCancelsTheConfirmation(t *testing.T) {
 	if len(m.App.(*Local).Service.Config().Tunnels) != 1 {
 		t.Error("escape deleted the tunnel")
 	}
-	if m.pendingDeleteID != "" {
+	if m.pendingID != "" {
 		t.Error("escape left a pending delete behind")
 	}
 }

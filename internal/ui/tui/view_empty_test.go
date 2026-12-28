@@ -27,7 +27,7 @@ func modelWithoutTunnels(t *testing.T, onboarded bool) *Model {
 }
 
 func TestFirstRunGetsTheWelcomeScreen(t *testing.T) {
-	out := modelWithoutTunnels(t, false).viewList()
+	out := screen(modelWithoutTunnels(t, false))
 
 	if !strings.Contains(out, i18n.T("welcome_title")) {
 		t.Error("a config that never held a connection did not get the welcome screen")
@@ -35,12 +35,12 @@ func TestFirstRunGetsTheWelcomeScreen(t *testing.T) {
 }
 
 func TestDeletingTheLastConnectionGetsTheEmptyHome(t *testing.T) {
-	out := modelWithoutTunnels(t, true).viewList()
+	out := screen(modelWithoutTunnels(t, true))
 
 	if strings.Contains(out, i18n.T("welcome_title")) {
 		t.Error("an onboarded config was welcomed as a first run")
 	}
-	if !strings.Contains(out, i18n.T("add_tunnel_prompt")) {
+	if !strings.Contains(out, i18n.T("new_connection")) {
 		t.Error("the empty home did not offer a way to add a connection")
 	}
 }

@@ -9,11 +9,7 @@ import (
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
-)
-
-const (
-	editorStops  = 4
-	editorSubmit = editorStops - 1
+	"github.com/sthbryan/ftm/internal/ui/tui/views"
 )
 
 func (m *Model) handleEditorKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -45,11 +41,11 @@ func (m *Model) handleEditorKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) moveEditorFocus(delta int) {
-	m.EditorFocus = (m.EditorFocus + delta + editorStops) % editorStops
+	m.EditorFocus = (m.EditorFocus + delta + views.FormStops) % views.FormStops
 }
 
 func (m *Model) handleEditorEnter() (tea.Model, tea.Cmd) {
-	if m.EditorFocus == editorSubmit {
+	if m.EditorFocus == views.FormSubmit {
 		m.saveTunnel()
 		return m, nil
 	}
@@ -59,7 +55,7 @@ func (m *Model) handleEditorEnter() (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleProviderNav(dir string) {
-	if m.EditorFocus != 1 {
+	if m.EditorFocus != views.FormProvider {
 		return
 	}
 
@@ -88,14 +84,14 @@ const maxName = 120
 // typeInput adds typed or pasted text to the field with the focus.
 func (m *Model) typeInput(text string) {
 	switch m.EditorFocus {
-	case 0:
+	case views.FormName:
 		for _, r := range text {
 			if unicode.IsPrint(r) && utf8.RuneCountInString(m.Draft.Name) < maxName {
 				m.Draft.Name += string(r)
 			}
 		}
 
-	case 2:
+	case views.FormPort:
 		for _, r := range text {
 			if r >= '0' && r <= '9' && len(m.Draft.Port) < 5 {
 				m.Draft.Port += string(r)
@@ -106,24 +102,25 @@ func (m *Model) typeInput(text string) {
 
 func (m *Model) eraseInput() {
 	switch m.EditorFocus {
-	case 0:
+	case views.FormName:
 		_, size := utf8.DecodeLastRuneInString(m.Draft.Name)
 		m.Draft.Name = m.Draft.Name[:len(m.Draft.Name)-size]
 
-	case 2:
+	case views.FormPort:
 		m.Draft.Port = m.Draft.Port[:max(len(m.Draft.Port)-1, 0)]
 	}
 }
 
 func (m *Model) saveTunnel() {
 	m.Draft.Name = strings.TrimSpace(m.Draft.Name)
-	if m.Draft.Name == "" || m.Draft.Port == "" {
-		m.showMessage(i18n.T("validation_required_fields"))
+	if m.Draft.Name == "" {
+		m.EditorFocus = views.FormName
+		m.showProblem(i18n.T("name_required"))
 		return
 	}
 	if port := parsePort(m.Draft.Port); port < 1 || port > 65535 {
-		m.EditorFocus = 2
-		m.showMessage(i18n.T("port_invalid"))
+		m.EditorFocus = views.FormPort
+		m.showProblem(i18n.T("port_invalid"))
 		return
 	}
 
@@ -147,7 +144,7 @@ func (m *Model) updateTunnel() {
 	m.State = viewList
 
 	if saveErr != nil {
-		m.showMessage(i18n.T("error_saving_config") + ": " + saveErr.Error())
+		m.showProblem(i18n.T("error_saving_config") + ": " + saveErr.Error())
 	} else {
 		m.showMessage(i18n.T("tunnel_updated"))
 	}
@@ -165,7 +162,7 @@ func (m *Model) createTunnel() {
 	m.State = viewList
 
 	if saveErr != nil {
-		m.showMessage(i18n.T("error_saving_config") + ": " + saveErr.Error())
+		m.showProblem(i18n.T("error_saving_config") + ": " + saveErr.Error())
 	} else {
 		m.showMessage(i18n.T("tunnel_added"))
 	}

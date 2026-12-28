@@ -1,237 +1,146 @@
 package tui
 
 import (
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
-	"github.com/sthbryan/ftm/internal/ui/tui/ui"
 	"github.com/sthbryan/ftm/internal/ui/tui/views"
 )
 
 func (m *Model) View() tea.View {
-	var content string
-	var cursor *tea.Cursor
-	if m.Width == 0 || m.Height == 0 {
-		content = i18n.T("loading")
-	} else {
-		switch m.State {
-		case viewList:
-			content = m.viewList()
-		case viewLogs:
-			content = ui.Overlay(m.viewList(), m.viewLogs(), m.Width, m.Height)
-		case viewNewTunnel, viewEditTunnel:
-			content, cursor = m.overlayTunnelEditor()
-		case viewDownloading:
-			content = m.viewDownloading()
-		case viewSettings:
-			content = ui.Overlay(m.viewList(), m.viewSettings(), m.Width, m.Height)
-		case viewConfirm:
-			content = ui.Overlay(m.confirmBackdrop(), m.viewConfirm(), m.Width, m.Height)
-		default:
-			content = m.viewList()
-		}
-	}
+	drawn := m.draw()
+	m.hits = drawn.Hits
 
-	v := tea.NewView(ui.Fill(content, m.Width, m.Height))
-	v.Cursor = cursor
+	v := tea.NewView(drawn.Text)
+	if drawn.HasCursor {
+		v.Cursor = tea.NewCursor(drawn.CursorX, drawn.CursorY)
+	}
 	v.AltScreen = true
-	v.MouseMode = tea.MouseModeCellMotion
+	// All motion, so what is under the mouse can show it.
+	v.MouseMode = tea.MouseModeAllMotion
 	return v
 }
 
-func (m *Model) viewList() string {
-	if len(m.Items) == 0 && !m.prefs.Onboarded {
-		return m.viewEmptyState()
+func (m *Model) draw() views.Screen {
+	s := views.State{
+		Width:    m.Width,
+		Height:   m.Height,
+		Now:      time.Now(),
+		Frame:    m.frame,
+		MouseX:   m.mouseX,
+		MouseY:   m.mouseY,
+		Cursor:   m.Cursor,
+		FirstRun: !m.prefs.Onboarded,
+		Message:  m.Message,
+		Problem:  m.problem,
+		Modal:    m.modal(),
 	}
-
-	view := views.NewListView()
-	view.Width = m.Width
-	view.Height = m.Height
-	view.Items = m.collectTunnelData()
-	view.Cursor = m.Cursor
-	view.Message = m.Message
-	view.Dashboard = m.App.DashboardURL()
-	view.Sessions = m.App.Sessions()
-	view.TwoColumnLimit = TwoColumnThreshold
-	view.Shortcuts = m.Keys.listShortcuts()
+	if m.updating {
+		s.Message, s.Problem, s.Working = i18n.T("update_applying"), false, true
+	}
 	if m.UpdateAvailable != nil {
-		view.UpdateBadge = i18n.TF("update_tui_badge", m.UpdateAvailable.LatestVersion)
+		s.Update = m.UpdateAvailable.LatestVersion
 	}
-
-	rendered := view.Render()
-	m.listTop = view.ListTop
-	m.listFirst = view.FirstItem
-
-	return rendered
-}
-
-func (m *Model) collectTunnelData() []views.TunnelViewData {
-	data := make([]views.TunnelViewData, 0, len(m.Items))
-	for i, item := range m.Items {
-		if ti, ok := item.(TunnelItem); ok {
-			var logs []string
-			if i == m.Cursor && ti.Tunnel.ID == m.logsID {
-				logs = m.logs
-			}
-
-			data = append(data, views.TunnelViewData{
-				Name:           ti.Tunnel.Name,
-				Provider:       string(ti.Tunnel.Provider),
-				LocalPort:      ti.Tunnel.LocalPort,
-				StatusState:    statusStateIndex(ti.Status.State),
-				PublicURL:      ti.Status.PublicURL,
-				Visitors:       ti.Status.Visitors,
-				ActiveSessions: ti.Status.ActiveSessions,
-				ErrorMsg:       ti.Status.ErrorMessage,
-				Logs:           logs,
-			})
-		}
-	}
-	return data
-}
-
-func statusStateIndex(state core.TunnelState) int {
-	switch state {
-	case core.TunnelStateStarting:
-		return 1
-	case core.TunnelStateConnecting:
-		return 2
-	case core.TunnelStateOnline:
-		return 3
-	case core.TunnelStateError:
-		return 4
-	case core.TunnelStateTimeout:
-		return 5
-	case core.TunnelStateStopped:
-		return 6
-	default:
-		return 0
-	}
-}
-
-func (m *Model) viewEmptyState() string {
-	view := views.NewEmptyState()
-	view.Height = m.Height
-	view.Width = m.Width
-	view.Dashboard = m.App.DashboardURL()
-	view.Sessions = m.App.Sessions()
-
-	return view.Render()
-}
-
-func (m *Model) viewLogs() string {
-	width, height := views.LogsBox(m.Width, m.Height)
-
-	m.LogViewport.SetWidth(ui.PanelInner(width))
-	m.LogViewport.SetHeight(height - ui.PanelChrome - 1)
-	m.updateLogViewport()
-
-	view := views.NewLogsView()
-	view.Width = width
-	view.Height = height
-	view.TunnelName = m.getTunnelName(m.SelectedTunnel)
-	view.Content = m.LogViewport.View()
-
-	return view.Render()
-}
-
-func (m *Model) getTunnelName(id string) string {
-	if item, ok := m.selectedItem(); ok && item.Tunnel.ID == id {
-		return item.Tunnel.Name
-	}
-
 	for _, item := range m.Items {
-		if ti, ok := item.(TunnelItem); ok && ti.Tunnel.ID == id {
-			return ti.Tunnel.Name
+		if ti, ok := item.(TunnelItem); ok {
+			s.Tables = append(s.Tables, m.table(ti))
 		}
 	}
-	return ""
-}
-
-func (m *Model) overlayTunnelEditor() (string, *tea.Cursor) {
-	view := views.NewTunnelEditor()
-	view.Providers = providerNames()
-	view.Focus = m.EditorFocus
-	view.IsEditMode = m.State == viewEditTunnel
-	view.Name = m.Draft.Name
-	view.Provider = m.Draft.Provider
-	view.Port = m.Draft.Port
-
-	editor := view.Render()
-	content := ui.Overlay(m.viewList(), editor, m.Width, m.Height)
-
-	if !view.HasCursor {
-		return content, nil
+	if item, ok := m.selectedItem(); ok && item.Tunnel.ID == m.logsID {
+		s.Logs = m.logs
 	}
 
-	x, y := ui.OverlayOrigin(editor, m.Width, m.Height)
-
-	return content, tea.NewCursor(x+view.CursorColumn, y+view.CursorRow)
-}
-
-func providerNames() []string {
-	all := core.AllProviders()
-
-	names := make([]string, 0, len(all))
-	for _, provider := range all {
-		names = append(names, i18n.ProviderText(string(provider)))
+	switch m.page() {
+	case viewLogs:
+		s.Page = views.LogsPage
+		w, h := views.LogSize(m.Width, m.Height)
+		m.LogViewport.SetWidth(w)
+		m.LogViewport.SetHeight(h)
+		m.updateLogViewport()
+		s.LogView = m.LogViewport.View()
+		s.LogBelow = max(m.LogViewport.TotalLineCount()-m.LogViewport.YOffset()-h, 0)
+	case viewNewTunnel, viewEditTunnel:
+		s.Page = views.FormPage
+		s.Form = m.form()
+	case viewSettings:
+		s.Page = views.SettingsPage
+		if m.SettingsView != nil {
+			s.Settings = *m.SettingsView
+			s.Settings.TunnelCount = len(m.Items)
+		}
 	}
-
-	return names
+	return views.Draw(s)
 }
 
-func (m *Model) viewDownloading() string {
-	view := views.NewDownloadingView()
-	view.Width = m.Width
-	view.Percent = m.DownloadProgress.Percent
-	view.Name = m.DownloadProgress.Name
-	view.Current = m.DownloadProgress.Current
-	view.Total = m.DownloadProgress.Total
-
-	progressView := m.ProgressBar.ViewAs(view.Percent / 100)
-
-	return view.Render(progressView)
-}
-
-func (m *Model) viewConfirm() string {
-	view := views.NewConfirmView()
-	view.Danger = true
-
-	if m.pendingConfirm == confirmClearTunnels {
-		view.Title = i18n.T("confirm_reset_title")
-		view.Message = m.clearTunnelsMessage()
-		return view.Render()
+// page is the state under the modal, or the state itself when there is none.
+func (m *Model) page() viewState {
+	switch {
+	case m.State == viewConfirm && m.pendingConfirm == confirmClearTunnels:
+		return viewSettings
+	case m.State == viewConfirm, m.State == viewKeys:
+		return viewList
 	}
-
-	view.Title = i18n.T("confirm_delete_title")
-	view.Message = i18n.TF("confirm_delete_body", m.pendingDeleteName)
-
-	return view.Render()
+	return m.State
 }
 
-func (m *Model) confirmBackdrop() string {
-	if m.pendingConfirm == confirmClearTunnels {
-		return ui.Overlay(m.viewList(), m.viewSettings(), m.Width, m.Height)
+func (m *Model) table(ti TunnelItem) views.Table {
+	t := views.Table{
+		Name:     ti.Tunnel.Name,
+		Provider: string(ti.Tunnel.Provider),
+		Port:     ti.Tunnel.LocalPort,
+		Phase:    m.phase(ti),
+		URL:      ti.Status.PublicURL,
+		Error:    ti.Status.ErrorMessage,
+		Players:  ti.Status.ActiveSessions,
+		Visits:   ti.Status.Visitors,
 	}
-	return m.viewList()
+	if ti.Status.StartedAt > 0 {
+		t.Since = time.UnixMilli(ti.Status.StartedAt)
+	}
+	if ti.Status.ExpiresAt > 0 {
+		t.Until = time.UnixMilli(ti.Status.ExpiresAt)
+	}
+	// Providers say 100 of 100 when they start and finish; the size is only
+	// real once bytes have arrived.
+	if p := m.downloads[ti.Tunnel.Provider]; t.Phase == views.Installing && p.Current > 0 {
+		t.Done, t.Total = p.Current, p.Total
+	}
+	return t
 }
 
-func (m *Model) clearTunnelsMessage() string {
-	count := len(m.Items)
-	if count == 1 {
-		return i18n.T("confirm_reset_body_one")
+func (m *Model) phase(ti TunnelItem) views.Phase {
+	if m.installs[ti.Tunnel.ID] {
+		return views.Installing
 	}
-	return i18n.TF("confirm_reset_body_other", count)
+	switch ti.Status.State {
+	case core.TunnelStateStarting, core.TunnelStateConnecting:
+		return views.Opening
+	case core.TunnelStateOnline:
+		return views.Open
+	case core.TunnelStateStopping:
+		return views.Closing
+	case core.TunnelStateError, core.TunnelStateTimeout:
+		return views.Failed
+	}
+	return views.Closed
 }
 
-func (m *Model) viewSettings() string {
-	view := views.NewSettingsView()
-	if m.SettingsView != nil {
-		view.NotificationsEnabled = m.SettingsView.NotificationsEnabled
-		view.NotificationSound = m.SettingsView.NotificationSound
-		view.Focused = m.SettingsView.Focused
+func (m *Model) form() views.Form {
+	f := views.Form{
+		Edit:  m.State == viewEditTunnel,
+		Focus: m.EditorFocus,
+		Name:  m.Draft.Name,
+		Port:  m.Draft.Port,
+		Note:  views.ProviderNote(m.Draft.Provider),
 	}
-	view.TunnelCount = len(m.Items)
-	return view.Render()
+	for i, p := range core.AllProviders() {
+		f.Providers = append(f.Providers, i18n.ProviderText(string(p)))
+		if string(p) == m.Draft.Provider {
+			f.Provider = i
+		}
+	}
+	return f
 }

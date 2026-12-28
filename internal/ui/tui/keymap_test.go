@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"charm.land/bubbles/v2/key"
+
+	"github.com/sthbryan/ftm/internal/updater"
 )
 
 func bindings(k KeyMap) map[string]key.Binding {
@@ -62,36 +64,33 @@ func TestEveryBindingHasHelp(t *testing.T) {
 	}
 }
 
-func TestHelpBarKeysComeFromTheBindings(t *testing.T) {
-	shortcuts := DefaultKeys.listShortcuts()
-	if len(shortcuts) == 0 {
-		t.Fatal("the help bar lists no shortcuts")
+func TestTheKeyListNamesEveryBinding(t *testing.T) {
+	m := modelWithTunnel(t, "t1", "Foundry VTT")
+	m.UpdateAvailable = &updater.Info{LatestVersion: "9.9.9"}
+	pressKey(m, "?")
+	if m.State != viewKeys {
+		t.Fatalf("State = %v after ?, want the key list", m.State)
 	}
 
-	for _, s := range shortcuts {
-		if s.Keys == "" {
-			t.Errorf("shortcut %q has no keys", s.Label)
+	listed := map[string]bool{}
+	for _, group := range m.modal().Groups {
+		for _, k := range group.Keys {
+			listed[k.Key] = true
 		}
-		if s.Label == "" {
-			t.Errorf("shortcut with keys %q has no label", s.Keys)
+	}
+	for name, binding := range bindings(DefaultKeys) {
+		switch name {
+		case "Up", "Down", "Left", "Right", "Back", "ForceQuit", "Help":
+			continue // ↑↓ is one entry, and the rest are on the modal itself
+		}
+		if !listed[binding.Help().Key] {
+			t.Errorf("? does not list %s (%q)", name, binding.Help().Key)
 		}
 	}
 
-	byLabel := make(map[string]string, len(shortcuts))
-	for _, s := range shortcuts {
-		byLabel[s.Label] = s.Keys
-	}
-
-	wantLogs := DefaultKeys.Logs.Help().Key
-	found := false
-	for _, keys := range byLabel {
-		if keys == wantLogs {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Errorf("no help entry uses the Logs key %q", wantLogs)
+	pressKey(m, "?")
+	if m.State != viewList {
+		t.Errorf("State = %v after a second ?, want the list", m.State)
 	}
 }
 

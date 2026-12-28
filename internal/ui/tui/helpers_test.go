@@ -4,6 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/events"
 	"github.com/sthbryan/ftm/internal/service"
@@ -38,4 +41,13 @@ func testApp(t *testing.T, st *store.Store) *Local {
 
 	svc := service.New(st, manager, bus)
 	return NewLocal(svc, bus, httpapi.NewServer(svc, bus))
+}
+
+// screen is what the user sees, without its styles.
+func screen(m *Model) string { return ansi.Strip(m.View().Content) }
+
+// setStatus puts a state on a listed connection the way an event does.
+func setStatus(m *Model, status core.TunnelStatus) tea.Cmd {
+	_, cmd := m.Update(statusUpdateMsg{tunnelID: status.ID, status: status})
+	return cmd
 }

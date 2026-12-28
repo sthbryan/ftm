@@ -2,17 +2,13 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"time"
 
-	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sthbryan/ftm/internal/core"
-	"github.com/sthbryan/ftm/internal/i18n"
 	"github.com/sthbryan/ftm/internal/provider"
 	"github.com/sthbryan/ftm/internal/ui/tui/views"
 	"github.com/sthbryan/ftm/internal/updater"
@@ -26,61 +22,80 @@ const (
 	viewNewTunnel
 	viewEditTunnel
 	viewConfirm
-	viewDownloading
 	viewSettings
+	viewKeys
 )
 
+// confirmKind is what a modal asks.
 type confirmKind int
 
 const (
 	confirmDeleteTunnel confirmKind = iota
 	confirmClearTunnels
+	confirmCloseTunnel
+	confirmQuit
+	confirmUpdate
+	// noticeUpdate only tells how to update an ftm that cannot do it itself.
+	noticeUpdate
 )
 
-type Settings struct {
-	NotificationsEnabled bool
-	NotificationSound    bool
-	Theme                string
-}
-
-const TwoColumnThreshold = 100
-
 type Model struct {
-	App                 Backend
-	Keys                KeyMap
-	Help                help.Model
-	State               viewState
-	Width               int
-	Height              int
-	Cursor              int
-	Items               []list.Item
-	LogViewport         viewport.Model
-	SelectedTunnel      string
-	EditorFocus         int
-	Draft               TunnelDraft
-	editingTunnelID     string
-	Message             string
-	DownloadProgress    provider.DownloadProgress
-	DownloadingProvider string
-	ProgressBar         progress.Model
-	SettingsView        *views.SettingsView
-	UpdateAvailable     *updater.Info
-	RelaunchOnExit      bool
-	listTop             int
-	listFirst           int
-	pendingDeleteID     string
-	pendingDeleteName   string
-	pendingConfirm      confirmKind
-	messageUntil        time.Time
-	messageSeq          int
-	messageTimer        int
-	prefs               Prefs
-	logsID              string
-	logs                []string
-	lost                bool
-	ctx                 context.Context
-	events              <-chan tea.Msg
-	stopEvents          func()
+	App            Backend
+	Keys           KeyMap
+	State          viewState
+	Width          int
+	Height         int
+	Cursor         int
+	Items          []list.Item
+	LogViewport    viewport.Model
+	SelectedTunnel string
+
+	EditorFocus     int
+	Draft           TunnelDraft
+	editingTunnelID string
+	SettingsView    *views.Settings
+
+	// Message is the last notice; problem says it is about something wrong.
+	Message      string
+	problem      bool
+	messageUntil time.Time
+	messageSeq   int
+	messageTimer int
+
+	// The modal: what it asks, about which connection, and which of its
+	// buttons has the focus. The first one is always the safe one.
+	pendingConfirm confirmKind
+	pendingID      string
+	pendingName    string
+	modalFocus     int
+
+	UpdateAvailable *updater.Info
+	RelaunchOnExit  bool
+	updating        bool
+
+	// installs holds the connections waiting for their provider, and
+	// downloads how far each provider is.
+	installs  map[string]bool
+	downloads map[core.Provider]provider.DownloadProgress
+
+	// frame turns the spinners while something is in progress. still is a
+	// terminal where nothing may move.
+	frame    int
+	spinning bool
+	clocking bool
+	still    bool
+
+	hits   []views.Hit
+	mouseX int
+	mouseY int
+
+	prefs      Prefs
+	logsID     string
+	logs       []string
+	lost       bool
+	ctx        context.Context
+	events     <-chan tea.Msg
+	stopEvents func()
 }
 
 type TunnelDraft struct {
@@ -98,22 +113,3 @@ type TunnelItem struct {
 }
 
 func (i TunnelItem) FilterValue() string { return i.Tunnel.Name }
-
-func (i TunnelItem) Title() string { return i.Tunnel.Name }
-
-func (i TunnelItem) Description() string {
-	status := i18n.T("status_offline")
-	switch i.Status.State {
-	case core.TunnelStateStarting:
-		status = i18n.T("status_starting")
-	case core.TunnelStateConnecting:
-		status = i18n.T("status_connecting")
-	case core.TunnelStateOnline:
-		status = i18n.T("status_online")
-	case core.TunnelStateError:
-		status = i18n.T("status_error")
-	case core.TunnelStateTimeout:
-		status = i18n.T("status_timeout")
-	}
-	return fmt.Sprintf("%s | %s %d | %s", i.Tunnel.Provider, i18n.T("port"), i.Tunnel.LocalPort, status)
-}

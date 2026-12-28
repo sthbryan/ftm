@@ -23,18 +23,23 @@ func (m *Model) handleSettingsKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 
 	case key.Matches(msg, m.Keys.Down):
-		if sv.Focused < views.SettingsRows-1 {
+		// Without connections there is nothing to delete, and no row for it.
+		last := views.SettingsRows - 1
+		if len(m.Items) == 0 {
+			last--
+		}
+		if sv.Focused < last {
 			sv.Focused++
 		}
 
 	case key.Matches(msg, m.Keys.Left):
-		if sv.Focused == 2 {
+		if sv.Focused == views.SettingsLanguage {
 			sv.Language = cycleLanguage(sv.Language, -1)
 			i18n.SetLanguage(sv.Language)
 		}
 
 	case key.Matches(msg, m.Keys.Right):
-		if sv.Focused == 2 {
+		if sv.Focused == views.SettingsLanguage {
 			sv.Language = cycleLanguage(sv.Language, 1)
 			i18n.SetLanguage(sv.Language)
 		}
@@ -59,25 +64,23 @@ func (m *Model) handleSettingsSelect() {
 	sv := m.SettingsView
 
 	switch sv.Focused {
-	case 0:
+	case views.SettingsNotifications:
 		sv.NotificationsEnabled = !sv.NotificationsEnabled
-	case 1:
+	case views.SettingsSound:
 		sv.NotificationSound = !sv.NotificationSound
-	case 2:
-
+	case views.SettingsLanguage:
 		sv.Language = cycleLanguage(sv.Language, 1)
 		i18n.SetLanguage(sv.Language)
-	case 3:
+	case views.SettingsClear:
 		if len(m.Items) == 0 {
 			return
 		}
-		m.pendingConfirm = confirmClearTunnels
-		m.State = viewConfirm
+		m.ask(confirmClearTunnels, "", "")
 	}
 }
 
 func (m *Model) confirmClearTunnels() (tea.Model, tea.Cmd) {
-	m.pendingConfirm = confirmDeleteTunnel
+	m.cancelModal()
 	m.saveSettings()
 	m.SettingsView = nil
 
@@ -91,7 +94,7 @@ func (m *Model) confirmClearTunnels() (tea.Model, tea.Cmd) {
 	m.State = viewList
 
 	if saveErr != nil {
-		m.showMessage(i18n.T("error_saving_config") + ": " + saveErr.Error())
+		m.showProblem(i18n.T("error_saving_config") + ": " + saveErr.Error())
 	} else {
 		m.showMessage(i18n.T("connections_cleared"))
 	}
@@ -116,12 +119,13 @@ func cycleLanguage(current string, dir int) string {
 }
 
 func (m *Model) openSettings() {
-	m.SettingsView = views.NewSettingsView()
 	m.refreshPrefs()
-	m.SettingsView.NotificationsEnabled = m.prefs.Notifications
-	m.SettingsView.NotificationSound = m.prefs.Sound
-	m.SettingsView.Language = i18n.GetCurrentLang()
-	m.SettingsView.TunnelCount = len(m.Items)
+	m.SettingsView = &views.Settings{
+		NotificationsEnabled: m.prefs.Notifications,
+		NotificationSound:    m.prefs.Sound,
+		Language:             i18n.GetCurrentLang(),
+		TunnelCount:          len(m.Items),
+	}
 	m.State = viewSettings
 }
 
@@ -145,6 +149,6 @@ func (m *Model) saveSettings() {
 	}
 
 	if err != nil {
-		m.showMessage(i18n.T("error_saving_config") + ": " + err.Error())
+		m.showProblem(i18n.T("error_saving_config") + ": " + err.Error())
 	}
 }

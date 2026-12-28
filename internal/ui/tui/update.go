@@ -2,18 +2,21 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
-	"github.com/sthbryan/ftm/internal/provider"
 	"github.com/sthbryan/ftm/internal/ui/tui/ui"
 )
 
 // Update handles msg, then follows the output of the tunnel now on screen and
-// schedules clearing a new status message.
+// schedules what has to happen on its own: clearing a new message, turning
+// the spinners while something is in progress, and the minutes of an open
+// table.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	model, cmd := m.update(msg)
-	return model, tea.Batch(cmd, m.followSelection(), m.expireMessageCmd())
+	m.dropStaleModal()
+	return model, tea.Batch(cmd, m.followSelection(), m.expireMessageCmd(), m.spinCmd(), m.clockCmd())
 }
 
 func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -30,13 +33,27 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.BackgroundColorMsg:
-		ui.SetDarkBackground(msg.IsDark())
+		ui.SetBackground(msg.Color, msg.IsDark())
+		return m, nil
+
+	case tea.ColorProfileMsg:
+		m.still = msg.Profile < colorprofile.ANSI
+		ui.SetProfile(msg.Profile)
 		return m, nil
 
 	case tea.PasteMsg:
 		if m.entersText() {
 			m.typeInput(msg.Content)
 		}
+		return m, nil
+
+	case spinMsg:
+		m.spinning = false
+		m.frame++
+		return m, nil
+
+	case clockMsg:
+		m.clocking = false
 		return m, nil
 
 	case messageExpiredMsg:
@@ -73,12 +90,6 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case installStartedMsg:
-		m.DownloadingProvider = string(msg.provider)
-		m.DownloadProgress = provider.DownloadProgress{}
-		m.State = viewDownloading
-		return m, nil
-
 	case downloadProgressMsg:
 		return m.handleDownloadProgress(msg)
 
@@ -106,44 +117,26 @@ func (m *Model) handleConnection(msg connectionMsg) (tea.Model, tea.Cmd) {
 	}
 	m.lost = msg.lost
 	if msg.lost {
-		m.showMessage(i18n.T("tui_connection_lost"))
+		m.showProblem(i18n.T("tui_connection_lost"))
 	} else {
 		m.showMessage(i18n.T("tui_connection_back"))
 	}
 	return m, nil
 }
 
-// handleDownloadProgress follows a provider download. The service starts the
-// waiting tunnel itself once it finishes; the model only leaves the progress
-// screen if it is still on it.
-func (m *Model) handleDownloadProgress(msg downloadProgressMsg) (tea.Model, tea.Cmd) {
-	m.DownloadProgress = provider.DownloadProgress(msg)
-
-	failed := m.DownloadProgress.Error != nil
-	if !m.DownloadProgress.Done && !failed {
-		return m, nil
-	}
-	if m.State != viewDownloading {
-		return m, nil
-	}
-
-	m.State = viewList
-	if !failed {
-		m.showMessage(i18n.T("install_complete"))
-	}
-	return m, nil
-}
-
 func (m *Model) handleStatusUpdate(msg statusUpdateMsg) (tea.Model, tea.Cmd) {
+	m.followInstall(msg.status)
 	if !m.applyStatus(msg.status) {
 		m.refreshItems()
 	}
-	if msg.status.ErrorMessage != "" {
-		if m.State == viewDownloading {
-			m.State = viewList
-		}
-		m.playBeep()
-		m.showMessage(i18n.TF("error_state", msg.status.ErrorMessage))
+	if msg.status.ErrorMessage == "" {
+		return m, nil
+	}
+	m.playBeep()
+	// The pane says what happened to the chosen connection. For any other,
+	// say it here.
+	if item, ok := m.selectedItem(); !ok || item.Tunnel.ID != msg.tunnelID {
+		m.showProblem(i18n.TF("table_stopped", msg.status.Name))
 	}
 	return m, nil
 }
@@ -156,8 +149,9 @@ func (m *Model) handleUpdateCheck(msg updateCheckMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleUpdateApply(msg updateApplyMsg) (tea.Model, tea.Cmd) {
+	m.updating = false
 	if msg.err != nil {
-		m.showMessage(i18n.TF("update_apply_failed", msg.err.Error()))
+		m.showProblem(i18n.TF("update_apply_failed", msg.err.Error()))
 		return m, nil
 	}
 	if m.App.Attached() {

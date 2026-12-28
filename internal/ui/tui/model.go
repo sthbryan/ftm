@@ -12,11 +12,6 @@ import (
 )
 
 type (
-	// installStartedMsg says a start is waiting for its provider download.
-	installStartedMsg struct {
-		provider core.Provider
-	}
-
 	// busMsg wraps one message from the backend's events; handling it
 	// re-arms the wait for the next one.
 	busMsg struct {
@@ -85,9 +80,17 @@ type downloadProgressMsg provider.DownloadProgress
 // showMessage puts msg in the status line for messageTimeout. Update
 // schedules the timer that clears it.
 func (m *Model) showMessage(msg string) {
-	m.Message = msg
+	m.Message, m.problem = msg, false
 	m.messageSeq++
 	m.messageUntil = time.Now().Add(messageTimeout)
+}
+
+// showProblem is showMessage for something that went wrong. It stays longer:
+// it is usually a sentence to read, not a yes.
+func (m *Model) showProblem(msg string) {
+	m.showMessage(msg)
+	m.problem = true
+	m.messageUntil = time.Now().Add(2 * messageTimeout)
 }
 
 // expireMessageCmd schedules clearing the current message once, the first
@@ -107,15 +110,10 @@ func (m *Model) startTunnel(item TunnelItem) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := m.call()
 		defer cancel()
-		installing, err := m.App.StartTunnel(ctx, item.Tunnel.ID)
-		if err != nil {
-			return statusUpdateMsg{
-				tunnelID: item.Tunnel.ID,
-				status:   core.TunnelStatus{ErrorMessage: err.Error(), State: core.TunnelStateError},
-			}
-		}
-		if installing {
-			return installStartedMsg{provider: item.Tunnel.Provider}
+		if err := m.App.StartTunnel(ctx, item.Tunnel.ID); err != nil {
+			status := item.Tunnel.Status()
+			status.State, status.ErrorMessage = core.TunnelStateError, err.Error()
+			return statusUpdateMsg{tunnelID: item.Tunnel.ID, status: status}
 		}
 		return nil
 	}

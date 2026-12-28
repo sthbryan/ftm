@@ -2,119 +2,104 @@ package ui
 
 import (
 	"image/color"
+	"math"
 	"testing"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 func luminance(c color.Color) float64 {
 	r, g, b, _ := c.RGBA()
-	return (0.2126*float64(r) + 0.7152*float64(g) + 0.0722*float64(b)) / 65535
+	linear := func(v uint32) float64 {
+		s := float64(v) / 65535
+		if s <= 0.04045 {
+			return s / 12.92
+		}
+		return math.Pow((s+0.055)/1.055, 2.4)
+	}
+	return 0.2126*linear(r) + 0.7152*linear(g) + 0.0722*linear(b)
 }
 
-func TestThemeInvertsWithTheBackground(t *testing.T) {
-	dark := BuildTheme(true)
-	light := BuildTheme(false)
-
-	if luminance(dark.Text) <= 0.5 {
-		t.Error("text on a dark background is not light")
-	}
-	if luminance(light.Text) >= 0.5 {
-		t.Error("text on a light background is not dark")
-	}
-
-	if luminance(dark.Offline) >= 0.5 {
-		t.Error("the offline row background is not dark on a dark terminal")
-	}
-	if luminance(light.Offline) <= 0.5 {
-		t.Error("the offline row background is not light on a light terminal")
-	}
+func contrast(a, b color.Color) float64 {
+	x, y := luminance(a), luminance(b)
+	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
 }
 
-func TestThemeKeepsTextReadableOnRowBackgrounds(t *testing.T) {
+func restoreTheme(t *testing.T) {
+	t.Helper()
+	bg, dark, p := termBackground, isDark, profile
+	t.Cleanup(func() {
+		termBackground, isDark, profile = bg, dark, p
+		Current = build()
+	})
+}
+
+func TestTextIsReadableOnCommonBackgrounds(t *testing.T) {
+	restoreTheme(t)
 	for _, tc := range []struct {
-		name   string
-		isDark bool
+		name, background string
+		dark             bool
 	}{
-		{"dark terminal", true},
-		{"light terminal", false},
+		{"flexoki dark", "#100f0f", true},
+		{"black", "#000000", true},
+		{"catppuccin", "#1e1e2e", true},
+		{"one dark", "#282c34", true},
+		{"solarized dark", "#002b36", true},
+		{"flexoki light", "#fffcf0", false},
+		{"white", "#ffffff", false},
+		{"solarized light", "#fdf6e3", false},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			theme := BuildTheme(tc.isDark)
-			text := luminance(theme.Text)
-
-			backgrounds := map[string]color.Color{
-				"online":     theme.Online,
-				"offline":    theme.Offline,
-				"connecting": theme.Connecting,
-				"error":      theme.Error,
-				"stopped":    theme.Stopped,
-			}
-
-			for label, bg := range backgrounds {
-				if diff := text - luminance(bg); diff < 0.3 && diff > -0.3 {
-					t.Errorf("%s row: text and background are too close in luminance (%.2f vs %.2f)",
-						label, text, luminance(bg))
-				}
-			}
-		})
-	}
-}
-
-func TestButtonsStayLegibleOnBothBackgrounds(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		isDark bool
-	}{
-		{"dark terminal", true},
-		{"light terminal", false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			theme := BuildTheme(tc.isDark)
-
-			for _, pair := range []struct {
-				label      string
-				background color.Color
-				foreground color.Color
-			}{
-				{"button", theme.Button, theme.ButtonText},
-				{"active button", theme.ButtonActive, theme.ButtonActiveText},
-			} {
-				diff := luminance(pair.foreground) - luminance(pair.background)
-				if diff < 0.35 && diff > -0.35 {
-					t.Errorf("%s: label and fill are too close in luminance (%.2f vs %.2f)",
-						pair.label, luminance(pair.foreground), luminance(pair.background))
-				}
-			}
-		})
-	}
-}
-
-func TestSetDarkBackgroundSwapsTheActiveTheme(t *testing.T) {
-	original := ThemeDefault
-	t.Cleanup(func() { ThemeDefault = original })
-
-	SetDarkBackground(false)
-	lightText := luminance(ThemeDefault.Text)
-
-	SetDarkBackground(true)
-	darkText := luminance(ThemeDefault.Text)
-
-	if lightText >= darkText {
-		t.Errorf("switching to a dark background did not lighten the text (%.2f then %.2f)", lightText, darkText)
-	}
-}
-
-func TestThemeIsTintaInkBlue(t *testing.T) {
-	for _, isDark := range []bool{true, false} {
-		theme := BuildTheme(isDark)
-		for label, c := range map[string]color.Color{
-			"accent":        theme.Accent,
-			"muted accent":  theme.AccentMuted,
-			"active button": theme.ButtonActive,
+		bg := lipgloss.Color(tc.background)
+		SetBackground(bg, tc.dark)
+		for _, pair := range []struct {
+			what    string
+			fg, on  color.Color
+			atLeast float64
+		}{
+			{"text", Current.Text, bg, 7},
+			{"dim text", Current.Dim, bg, 4},
+			{"danger", Current.Danger, bg, 4},
+			{"text on the chosen row", Current.Text, Current.Select, 5},
+			{"text on a key", Current.Text, Current.Key, 4.5},
+			{"danger on a button", Current.Danger, Current.Select, 3},
 		} {
-			r, g, b, _ := c.RGBA()
-			if b <= r || b <= g {
-				t.Errorf("dark=%v: the %s is not ink blue", isDark, label)
+			if got := contrast(pair.fg, pair.on); got < pair.atLeast {
+				t.Errorf("%s: %s has contrast %.1f, want %.1f", tc.name, pair.what, got, pair.atLeast)
 			}
+		}
+	}
+}
+
+func TestPlainThemeUsesNoFills(t *testing.T) {
+	restoreTheme(t)
+	SetProfile(colorprofile.ASCII)
+	for name, c := range map[string]color.Color{"select": Current.Select, "hover": Current.Hover, "key": Current.Key} {
+		if _, none := c.(lipgloss.NoColor); !none {
+			t.Errorf("the %s fill is %v in a terminal without colour", name, c)
+		}
+	}
+}
+
+func TestFillsAreGreyIn256Colours(t *testing.T) {
+	restoreTheme(t)
+	SetProfile(colorprofile.ANSI256)
+	for _, tc := range []struct {
+		background string
+		dark       bool
+	}{{"#100f0f", true}, {"#fffcf0", false}} {
+		SetBackground(lipgloss.Color(tc.background), tc.dark)
+		for name, c := range map[string]color.Color{"select": Current.Select, "hover": Current.Hover, "key": Current.Key, "line": Current.Line} {
+			index, ok := c.(lipgloss.ANSIColor)
+			if !ok || index < 232 {
+				t.Errorf("on %s the %s colour is %v, want one of the greys", tc.background, name, c)
+			}
+		}
+		if contrast(Current.Text, Current.Key) < 4.5 {
+			t.Errorf("on %s the text on a key is hard to read", tc.background)
+		}
+		if r, g, b, _ := Current.Danger.RGBA(); r < 2*g || r < 2*b {
+			t.Errorf("on %s danger is %v, not a red", tc.background, Current.Danger)
 		}
 	}
 }

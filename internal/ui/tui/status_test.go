@@ -49,43 +49,6 @@ func TestChangesFromAnotherSurfaceRefreshTheList(t *testing.T) {
 	}
 }
 
-func TestInstallProgressLeavesTheDownloadScreenWhenDone(t *testing.T) {
-	m := &Model{App: testApp(t, testStore(t, core.DefaultConfig())), State: viewList}
-
-	m.Update(installStartedMsg{provider: core.ProviderCloudflared})
-	if m.State != viewDownloading {
-		t.Fatalf("State = %v, want the download screen", m.State)
-	}
-
-	m.Update(downloadProgressMsg{Name: "cloudflared", Percent: 40})
-	if m.State != viewDownloading || m.DownloadProgress.Percent != 40 {
-		t.Fatalf("State = %v, progress = %v", m.State, m.DownloadProgress.Percent)
-	}
-
-	m.Update(downloadProgressMsg{Name: "cloudflared", Percent: 100, Done: true})
-	if m.State != viewList {
-		t.Fatalf("State = %v, want the list after the download", m.State)
-	}
-}
-
-func TestInstallFromAnotherSurfaceDoesNotMoveTheTUI(t *testing.T) {
-	m := &Model{App: testApp(t, testStore(t, core.DefaultConfig())), State: viewSettings}
-
-	m.Update(downloadProgressMsg{Name: "cloudflared", Percent: 100, Done: true})
-	if m.State != viewSettings {
-		t.Fatalf("State = %v, want the settings screen left alone", m.State)
-	}
-}
-
-func TestInstallFailureLeavesTheDownloadScreen(t *testing.T) {
-	m := &Model{App: testApp(t, testStore(t, core.DefaultConfig())), State: viewDownloading}
-
-	m.Update(statusUpdateMsg{tunnelID: "t1", status: core.TunnelStatus{ID: "t1", State: core.TunnelStateError, ErrorMessage: "network down"}})
-	if m.State != viewList {
-		t.Fatalf("State = %v, want the list after a failed install", m.State)
-	}
-}
-
 func TestMessageExpiresOnItsOwnSchedule(t *testing.T) {
 	m := &Model{App: testApp(t, testStore(t, core.DefaultConfig()))}
 

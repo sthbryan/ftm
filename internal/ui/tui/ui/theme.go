@@ -4,64 +4,99 @@ import (
 	"image/color"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
+// Theme is the neutral ink of the web view and the desktop app: one ink, and
+// a red for what went wrong. Everything else is that ink mixed into the
+// terminal's own background, so it sits right in any colour scheme.
 type Theme struct {
-	Accent      color.Color
-	AccentMuted color.Color
-	Text        color.Color
-	TextDim     color.Color
-	Surface     color.Color
-	Dimmed      color.Color
-	Online      color.Color
-	Offline     color.Color
-	Connecting  color.Color
-	Error       color.Color
-	Danger      color.Color
-	Stopped     color.Color
-	Success     color.Color
+	Text   color.Color
+	Dim    color.Color
+	Line   color.Color
+	Danger color.Color
 
-	Button           color.Color
-	ButtonText       color.Color
-	ButtonActive     color.Color
-	ButtonActiveText color.Color
+	// Select, Hover and Key are fills: the chosen row, the one under the
+	// mouse, and the cap a key is drawn on.
+	Select color.Color
+	Hover  color.Color
+	Key    color.Color
+
+	// Plain is a terminal without fills to rely on: NO_COLOR, a dumb terminal
+	// or 16 colours. Keys get brackets, the chosen row is reversed and nothing
+	// is animated.
+	Plain bool
 }
 
-// BuildTheme is Tinta, the ftm theme the web view and desktop app use, for a
-// dark or light terminal. Surfaces are a quiet graphite; the only colour is
-// ink blue, kept for what matters and the public link. Row fills are the
-// status colours mixed into the background, the way the web view tints them.
-func BuildTheme(isDark bool) *Theme {
-	c := lipgloss.LightDark(isDark)
+var (
+	termBackground color.Color = lipgloss.Color("#100f0f")
+	isDark                     = true
+	profile                    = colorprofile.TrueColor
 
-	return &Theme{
-		Accent:      c(lipgloss.Color("#3a5bc7"), lipgloss.Color("#9eb1ff")),
-		AccentMuted: c(lipgloss.Color("#3358d4"), lipgloss.Color("#5472e4")),
-		Text:        c(lipgloss.Color("#21201c"), lipgloss.Color("#eeeeec")),
-		TextDim:     c(lipgloss.Color("#63635e"), lipgloss.Color("#b5b3ad")),
-		Surface:     c(lipgloss.Color("#f1f0ef"), lipgloss.Color("#222221")),
-		Dimmed:      c(lipgloss.Color("#cfceca"), lipgloss.Color("#494844")),
-		Online:      c(lipgloss.Color("#e4eee5"), lipgloss.Color("#1e2c20")),
-		Offline:     c(lipgloss.Color("#f1f0ef"), lipgloss.Color("#191918")),
-		Connecting:  c(lipgloss.Color("#f1e9de"), lipgloss.Color("#322b11")),
-		Error:       c(lipgloss.Color("#f8e8e8"), lipgloss.Color("#322422")),
-		Danger:      c(lipgloss.Color("#ce2c31"), lipgloss.Color("#ff9592")),
-		Stopped:     c(lipgloss.Color("#e9e8e6"), lipgloss.Color("#2a2a28")),
-		Success:     c(lipgloss.Color("#2a7e3b"), lipgloss.Color("#71d083")),
+	// Current is the theme everything is drawn with.
+	Current = build()
+)
 
-		Button:           c(lipgloss.Color("#e9e8e6"), lipgloss.Color("#2a2a28")),
-		ButtonText:       c(lipgloss.Color("#21201c"), lipgloss.Color("#eeeeec")),
-		ButtonActive:     c(lipgloss.Color("#3e63dd"), lipgloss.Color("#3e63dd")),
-		ButtonActiveText: c(lipgloss.Color("#ffffff"), lipgloss.Color("#ffffff")),
+// SetBackground adapts the theme to the background the terminal reports.
+func SetBackground(c color.Color, dark bool) {
+	termBackground, isDark = c, dark
+	Current = build()
+}
+
+// SetProfile adapts the theme to the colours the terminal can show.
+func SetProfile(p colorprofile.Profile) {
+	profile = p
+	Current = build()
+}
+
+func build() Theme {
+	pick := lipgloss.LightDark(isDark)
+	if profile < colorprofile.ANSI256 {
+		return Theme{
+			Text:   lipgloss.NoColor{},
+			Dim:    lipgloss.NoColor{},
+			Line:   lipgloss.BrightBlack,
+			Danger: pick(lipgloss.Red, lipgloss.BrightRed),
+			Select: lipgloss.NoColor{},
+			Hover:  lipgloss.NoColor{},
+			Key:    lipgloss.NoColor{},
+			Plain:  true,
+		}
+	}
+	text := pick(lipgloss.Color("#100f0f"), lipgloss.Color("#cecdc3"))
+	danger := pick(lipgloss.Color("#af3029"), lipgloss.Color("#e8705f"))
+	if profile == colorprofile.ANSI256 {
+		// The nearest of the 256 to these two reds is an orange.
+		danger = pick(lipgloss.ANSIColor(124), lipgloss.ANSIColor(203))
+	}
+	return Theme{
+		Text:   text,
+		Dim:    mix(termBackground, text, 0.65),
+		Line:   mix(termBackground, text, 0.26),
+		Danger: danger,
+		Select: mix(termBackground, text, 0.15),
+		Hover:  mix(termBackground, text, 0.08),
+		Key:    mix(termBackground, text, 0.22),
 	}
 }
 
-func DefaultTheme() *Theme {
-	return BuildTheme(true)
+// mix is a with amount of b in it, from 0 to 1.
+func mix(a, b color.Color, amount float64) color.Color {
+	ar, ag, ab, _ := a.RGBA()
+	br, bg, bb, _ := b.RGBA()
+	at := func(x, y uint32) uint8 {
+		return uint8((float64(x)*(1-amount) + float64(y)*amount) / 257)
+	}
+	c := color.RGBA{R: at(ar, br), G: at(ag, bg), B: at(ab, bb), A: 255}
+	if profile == colorprofile.ANSI256 {
+		return grey(c)
+	}
+	return c
 }
 
-var ThemeDefault = DefaultTheme()
-
-func SetDarkBackground(isDark bool) {
-	ThemeDefault = BuildTheme(isDark)
+// grey is c on the grey ramp of the 256 colours. The nearest of all 256 can
+// be a yellow or a green, which these soft fills must not turn into.
+func grey(c color.RGBA) color.Color {
+	level := (299*int(c.R) + 587*int(c.G) + 114*int(c.B)) / 1000
+	return lipgloss.ANSIColor(232 + min(max((level-8+5)/10, 0), 23))
 }

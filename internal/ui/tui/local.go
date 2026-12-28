@@ -118,8 +118,9 @@ func (l *Local) ClearTunnels(context.Context) error {
 	return err
 }
 
-func (l *Local) StartTunnel(_ context.Context, id string) (bool, error) {
-	return l.Service.StartTunnel(id)
+func (l *Local) StartTunnel(_ context.Context, id string) error {
+	_, err := l.Service.StartTunnel(id)
+	return err
 }
 
 func (l *Local) StopTunnel(_ context.Context, id string) error { return l.Service.StopTunnel(id) }

@@ -159,12 +159,9 @@ func (r *Remote) DeleteTunnel(ctx context.Context, id string) error {
 
 func (r *Remote) ClearTunnels(ctx context.Context) error { return r.client().ClearTunnels(ctx) }
 
-func (r *Remote) StartTunnel(ctx context.Context, id string) (bool, error) {
-	t, err := r.client().StartTunnel(ctx, id)
-	if err != nil {
-		return false, err
-	}
-	return core.TunnelState(t.State) == core.TunnelStateInstall, nil
+func (r *Remote) StartTunnel(ctx context.Context, id string) error {
+	_, err := r.client().StartTunnel(ctx, id)
+	return err
 }
 
 func (r *Remote) StopTunnel(ctx context.Context, id string) error {
