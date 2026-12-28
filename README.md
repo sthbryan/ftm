@@ -188,7 +188,7 @@ Run `ftm <command> --help` for the details. The old flags (`-web`, `-server`, `-
 | Provider | Time limit | Needs |
 |---|---|---|
 | **Cloudflare** | None, new link each time | `cloudflared`, downloaded for you |
-| **Pinggy** | 60 minutes on the free plan | `ssh` |
+| **Pinggy** | 60 minutes on the free plan | `pinggy`, downloaded for you |
 | **Tunnelmole** | None | `tunnelmole`, downloaded for you |
 | **localhost.run** | None | `ssh` |
 | **Serveo** | None | `ssh` |
