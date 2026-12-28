@@ -14,7 +14,7 @@ func miniURL(webURL, tunnelID string) string {
 	return fmt.Sprintf("%s/mini?id=%s", webURL, url.QueryEscape(tunnelID))
 }
 
-func openPiPWindow(wailsApp *application.App, webURL, tunnelID string) {
+func openPiPWindow(wailsApp *application.App, webURL, tunnelID string, leave *leaving) {
 	target := miniURL(webURL, tunnelID)
 
 	if win, ok := wailsApp.Window.GetByName(pipWindowName); ok {
@@ -25,7 +25,7 @@ func openPiPWindow(wailsApp *application.App, webURL, tunnelID string) {
 		return
 	}
 
-	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             pipWindowName,
 		Title:            i18n.T("pip_title"),
 		Width:            300,
@@ -36,7 +36,7 @@ func openPiPWindow(wailsApp *application.App, webURL, tunnelID string) {
 		MaxHeight:        560,
 		AlwaysOnTop:      true,
 		URL:              target,
-		BackgroundColour: application.NewRGB(255, 255, 255),
+		BackgroundColour: pageColour(wailsApp.Env.IsDarkMode()),
 		DevToolsEnabled:  false,
 		Mac: application.MacWindow{
 			TitleBar:    application.MacTitleBarHiddenInset,
@@ -50,4 +50,5 @@ func openPiPWindow(wailsApp *application.App, webURL, tunnelID string) {
 			DisableMenu:     true,
 		},
 	})
+	leave.guard(win)
 }

@@ -261,6 +261,15 @@ func (s *Server) broadcastStatus(status core.TunnelStatus) {
 
 	s.hub.publish(eventTunnelState, tunnelStateFromStatus(status))
 
+	switch {
+	case status.Dropped:
+		s.notify(i18n.T("notify_title_dropped"), i18n.TF("notify_tunnel_dropped", status.Name), "error")
+		return
+	case status.Moved:
+		s.notify(i18n.T("notify_title_moved"), i18n.TF("notify_tunnel_moved", status.Name, status.PublicURL), "warning")
+		return
+	}
+
 	switch status.State {
 	case core.TunnelStateOnline:
 		if status.PublicURL != "" {

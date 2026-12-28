@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"sync/atomic"
 
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/events"
@@ -30,6 +31,10 @@ type appCore struct {
 	lock         *instance.Lock
 	stop         context.CancelFunc
 	shutdownOnce sync.Once
+
+	// watched is whether the window is in front of the other apps.
+	watched atomic.Bool
+	leaving atomic.Bool
 }
 
 // startCore takes the single-instance lock, opens the config and serves the
@@ -97,10 +102,11 @@ func startCore(port int) (*appCore, error) {
 	return c, nil
 }
 
-// wireNotifications sends OS notifications for tunnel changes while no
-// dashboard is connected; an open window shows its own toasts instead.
+// wireNotifications sends OS notifications for tunnel changes, unless the
+// window is in front to show them itself.
 func (c *appCore) wireNotifications(cfg core.Config) {
 	notify.Init()
+	notify.LeaveSoundsToPage(func() bool { return c.web != nil && c.web.ClientCount() > 0 })
 	notify.SetSoundEnabled(cfg.NotificationSound)
 	notify.SetNotificationsEnabled(cfg.NotificationsStatus == core.NotificationGranted)
 
@@ -111,27 +117,14 @@ func (c *appCore) wireNotifications(cfg core.Config) {
 		if !c.nativeNotifications() {
 			return
 		}
-		if mins == 0 {
-			notify.NotifyTunnelExpired(name)
-		} else {
-			notify.NotifyTunnelExpiring(name, mins)
-		}
+		notify.NotifyExpiration(name, mins)
 	})
 
 	c.manager.SetNotificationHandler(func(status core.TunnelStatus) {
 		if !c.nativeNotifications() {
 			return
 		}
-		switch status.State {
-		case core.TunnelStateOnline:
-			notify.NotifyTunnelOnline(status.Name, status.PublicURL)
-		case core.TunnelStateError:
-			notify.NotifyTunnelError(status.Name, status.ErrorMessage)
-		case core.TunnelStateTimeout:
-			notify.NotifyTunnelTimeout(status.Name)
-		case core.TunnelStateStopping:
-			notify.NotifyTunnelStopped(status.Name)
-		}
+		notify.NotifyTunnel(status)
 	})
 
 	c.manager.SetVisitorHandler(func(status core.TunnelStatus) {
@@ -150,14 +143,26 @@ func (c *appCore) wireNotifications(cfg core.Config) {
 	)
 }
 
+// nativeNotifications is whether a notice has to come from the OS. The window
+// stays connected behind Foundry or minimised, where nobody sees it.
 func (c *appCore) nativeNotifications() bool {
-	return c.web == nil || c.web.ClientCount() == 0
+	return !c.leaving.Load() && !c.watched.Load()
+}
+
+// players is how many are in across the open tables.
+func (c *appCore) players() int {
+	total := 0
+	for _, tunnel := range c.service.TunnelViews() {
+		total += tunnel.Status.ActiveSessions
+	}
+	return total
 }
 
 func (c *appCore) url() string { return c.web.URL() }
 
 func (c *appCore) shutdown() {
 	c.shutdownOnce.Do(func() {
+		c.leaving.Store(true)
 		c.service.StopAll()
 		if c.web != nil {
 			if err := c.web.Stop(); err != nil {

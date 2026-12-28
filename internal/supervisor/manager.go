@@ -367,6 +367,7 @@ func (m *Manager) watchExit(tunnelID string, proc *provider.Process) {
 	mp.closeProxy()
 
 	mp.Status.PublicURL = ""
+	mp.Status.Dropped = mp.Status.State == core.TunnelStateOnline
 	if err := proc.Err(); err != nil {
 		mp.Status.State = core.TunnelStateError
 		mp.Status.ErrorMessage = failureReason(mp.LogBuffer.GetLines(), fmt.Sprintf("tunnel process exited unexpectedly: %v", err))
@@ -516,7 +517,11 @@ func (m *Manager) updateURL(tunnelID, url string) {
 		return
 	}
 
-	if mp.Status.PublicURL != "" {
+	// localhost.run replaces the address of an open link now and then, and the
+	// old one stops working. The others print more than one address for the
+	// same link, so there the first one stays.
+	moved := mp.Status.PublicURL != ""
+	if moved && (mp.Config.Provider != core.ProviderLocalhostRun || mp.Status.PublicURL == url) {
 		m.mu.Unlock()
 		return
 	}
@@ -526,6 +531,7 @@ func (m *Manager) updateURL(tunnelID, url string) {
 	mp.Status.State = core.TunnelStateOnline
 
 	status := mp.Status
+	status.Moved = moved
 	m.mu.Unlock()
 
 	m.publishStatus(status)
