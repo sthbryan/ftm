@@ -164,6 +164,7 @@ type TunnelInput struct {
 	Name      string
 	Provider  core.Provider
 	LocalPort int
+	Engraving int
 }
 
 // TunnelPatch changes the fields that are set.
@@ -171,6 +172,7 @@ type TunnelPatch struct {
 	Name      *string
 	Provider  *core.Provider
 	LocalPort *int
+	Engraving *int
 }
 
 func validPort(p int) bool { return p >= 1 && p <= 65535 }
@@ -188,6 +190,7 @@ func (s *Service) CreateTunnel(in TunnelInput) (core.TunnelConfig, error) {
 			Name:      in.Name,
 			Provider:  in.Provider,
 			LocalPort: in.LocalPort,
+			Engraving: in.Engraving,
 		}
 		c.AddTunnel(tunnel)
 		return nil
@@ -223,6 +226,9 @@ func (s *Service) UpdateTunnel(id string, patch TunnelPatch) (core.TunnelConfig,
 		}
 		if patch.LocalPort != nil {
 			t.LocalPort = *patch.LocalPort
+		}
+		if patch.Engraving != nil {
+			t.Engraving = *patch.Engraving
 		}
 		tunnel = *t
 		return nil

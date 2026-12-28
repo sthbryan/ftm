@@ -613,6 +613,13 @@ func TestTunnelRoutesKeepTheirShapes(t *testing.T) {
 		t.Fatalf("updated = %v, want the name kept and the port changed", updated)
 	}
 
+	rec = call(t, s, http.MethodPut, "/api/tunnels/"+id, `{"engraving":4}`)
+	wantStatus(t, rec, http.StatusOK)
+	_ = json.Unmarshal(rec.Body.Bytes(), &updated)
+	if updated["engraving"] != 4.0 || updated["name"] != "Table" {
+		t.Fatalf("updated = %v, want the engraving changed and the name kept", updated)
+	}
+
 	wantStatus(t, call(t, s, http.MethodDelete, "/api/tunnels/"+id, ""), http.StatusOK)
 	wantStatus(t, call(t, s, http.MethodGet, "/api/tunnels/"+id, ""), http.StatusNotFound)
 

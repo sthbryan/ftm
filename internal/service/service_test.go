@@ -217,6 +217,23 @@ func TestUpdateTunnelChangesOnlyPatchedFields(t *testing.T) {
 	}
 }
 
+func TestUpdateTunnelKeepsTheEngravingUnlessPatched(t *testing.T) {
+	f := newFixture(t, nil)
+	tunnel, err := f.svc.CreateTunnel(TunnelInput{Name: "A", Provider: core.ProviderBore, LocalPort: 30000, Engraving: 3})
+	if err != nil {
+		t.Fatalf("CreateTunnel: %v", err)
+	}
+
+	name := "B"
+	if got, err := f.svc.UpdateTunnel(tunnel.ID, TunnelPatch{Name: &name}); err != nil || got.Engraving != 3 {
+		t.Fatalf("after a rename: engraving = %d, %v; want 3, nil", got.Engraving, err)
+	}
+	engraving := 5
+	if got, err := f.svc.UpdateTunnel(tunnel.ID, TunnelPatch{Engraving: &engraving}); err != nil || got.Engraving != 5 {
+		t.Fatalf("after another engraving: %d, %v; want 5, nil", got.Engraving, err)
+	}
+}
+
 func TestUpdateTunnelErrors(t *testing.T) {
 	f := newFixture(t, cfgWith(core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000}))
 

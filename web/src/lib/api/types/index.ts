@@ -5,8 +5,9 @@ export type { components, operations, paths } from './openapi';
 type Schemas = components['schemas'];
 
 export type Tunnel = Schemas['TunnelState'];
-export type CreateTunnelInput = Required<Pick<Schemas['TunnelBody'], 'name' | 'provider' | 'localPort'>>;
-export type UpdateTunnelInput = Pick<Schemas['TunnelBody'], 'name' | 'provider' | 'localPort'>;
+export type CreateTunnelInput = Required<Pick<Schemas['TunnelBody'], 'name' | 'provider' | 'localPort'>> &
+  Pick<Schemas['TunnelBody'], 'engraving'>;
+export type UpdateTunnelInput = Pick<Schemas['TunnelBody'], 'name' | 'provider' | 'localPort' | 'engraving'>;
 export type Provider = Schemas['ProviderInfo'];
 export type ProviderBinaryRow = Schemas['ProviderBinaryRow'];
 export type Settings = Schemas['Settings'];

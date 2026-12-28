@@ -42,6 +42,7 @@ type TunnelState struct {
 	StartedAt      int64  `json:"startedAt" doc:"Unix milliseconds; 0 when not running"`
 	Visitors       int    `json:"visitors,omitempty"`
 	ActiveSessions int    `json:"activeSessions,omitempty"`
+	Engraving      int    `json:"engraving,omitempty" doc:"Which drawing the connection wears; absent when it is the one its name gives, and on /api/events"`
 }
 
 // tunnelStatePatch is for the short-lived states that are not driven by the
@@ -57,12 +58,13 @@ type tunnelStatePatch struct {
 
 func tunnelStateFromView(v service.TunnelView) TunnelState {
 	msg := TunnelState{
-		Type:     eventTunnelState,
-		ID:       v.Tunnel.ID,
-		Name:     v.Tunnel.Name,
-		Provider: string(v.Tunnel.Provider),
-		Port:     v.Tunnel.LocalPort,
-		State:    string(core.TunnelStateStopped),
+		Type:      eventTunnelState,
+		ID:        v.Tunnel.ID,
+		Name:      v.Tunnel.Name,
+		Provider:  string(v.Tunnel.Provider),
+		Port:      v.Tunnel.LocalPort,
+		State:     string(core.TunnelStateStopped),
+		Engraving: v.Tunnel.Engraving,
 	}
 
 	if v.Running {

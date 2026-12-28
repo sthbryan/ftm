@@ -42,6 +42,8 @@ type TunnelConfig struct {
 	Name      string   `yaml:"name"`
 	Provider  Provider `yaml:"provider"`
 	LocalPort int      `yaml:"local_port"`
+	// Engraving picks another drawing for the same name; 0 is the name's own.
+	Engraving int `yaml:"engraving,omitempty"`
 }
 
 type TunnelStatus struct {

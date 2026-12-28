@@ -10,6 +10,8 @@ export interface Tunnel {
   startedAt?: number;
   visitors?: number;
   activeSessions?: number;
+  /** Another drawing for the same name; absent is the name's own. */
+  engraving?: number;
 }
 
 export type TunnelState =
