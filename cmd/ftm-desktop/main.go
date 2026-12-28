@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"log"
@@ -14,6 +15,7 @@ import (
 	"github.com/sthbryan/ftm/internal/platform/instance"
 	"github.com/sthbryan/ftm/internal/version"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // desktopID names the window's single-instance lock. It matches the Windows
@@ -35,6 +37,8 @@ func main() {
 	}
 
 	var ftm *appCore
+	var webURL string
+	leave := &leaving{}
 
 	// application.New exits a second launch after handing over to this one,
 	// before it can take the core lock or open a window.
@@ -47,9 +51,10 @@ func main() {
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: desktopID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				application.InvokeAsync(focusMainWindow)
+				application.InvokeAsync(func() { showMainWindow(webURL, ftm, leave) })
 			},
 		},
+		ShouldQuit: leave.allowed,
 		OnShutdown: func() {
 			if ftm != nil {
 				ftm.shutdown()
@@ -57,35 +62,29 @@ func main() {
 		},
 	})
 
-	webURL, ftm, err := openCore(port)
+	var err error
+	webURL, ftm, err = openCore(port)
 	if err != nil {
 		log.Printf("Error: %v", err)
 		os.Exit(1)
 	}
+	// Tables another ftm holds stay open when this window goes.
+	if ftm != nil {
+		leave.players = ftm.players
+	}
+	leave.ask = func(players int) { askToQuit(players, leave.confirm) }
 
 	if ftm != nil {
 		ftm.web.SetPiPOpener(func(tunnelID string) error {
 			application.InvokeAsync(func() {
-				openPiPWindow(wailsApp, webURL, tunnelID)
+				openPiPWindow(wailsApp, webURL, tunnelID, leave)
 			})
 			return nil
 		})
 	}
 
-	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:             mainWindowName,
-		Title:            "Foundry Tunnel Manager",
-		Width:            1200,
-		Height:           800,
-		MinWidth:         900,
-		MinHeight:        620,
-		URL:              webURL,
-		BackgroundColour: application.NewRGB(255, 255, 255),
-		DevToolsEnabled:  false,
-		Mac: application.MacWindow{
-			TitleBar: application.MacTitleBarHiddenInsetUnified,
-		},
-	})
+	showMainWindow(webURL, ftm, leave)
+	wailsApp.RegisterService(application.NewService(&firstPaint{app: wailsApp}))
 
 	if err := wailsApp.Run(); err != nil {
 		log.Printf("Error running Wails: %v", err)
@@ -113,16 +112,65 @@ func openCore(port int) (string, *appCore, error) {
 	return c.url(), c, nil
 }
 
-// focusMainWindow brings the window back when ftm-desktop is launched again,
-// from the Start menu, autostart or a shortcut.
-func focusMainWindow() {
+// showMainWindow opens the window, or brings it back when ftm-desktop is
+// launched again from the Start menu, autostart or a shortcut. It can be gone
+// while the floating window keeps ftm running.
+func showMainWindow(webURL string, ftm *appCore, leave *leaving) {
 	app := application.Get()
-	if app == nil {
+	if app == nil || webURL == "" {
 		return
 	}
 	if win, ok := app.Window.GetByName(mainWindowName); ok {
 		raise(win)
+		return
 	}
+
+	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:             mainWindowName,
+		Title:            "Foundry Tunnel Manager",
+		Width:            1200,
+		Height:           800,
+		MinWidth:         900,
+		MinHeight:        620,
+		URL:              webURL,
+		BackgroundColour: pageColour(app.Env.IsDarkMode()),
+		DevToolsEnabled:  false,
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBarHiddenInsetUnified,
+		},
+	})
+	leave.guard(win)
+
+	if ftm == nil {
+		return
+	}
+	watch := func(watched bool) func(*application.WindowEvent) {
+		return func(*application.WindowEvent) { ftm.watched.Store(watched) }
+	}
+	win.OnWindowEvent(events.Common.WindowFocus, watch(true))
+	win.OnWindowEvent(events.Common.WindowLostFocus, watch(false))
+	win.OnWindowEvent(events.Common.WindowMinimise, watch(false))
+	win.OnWindowEvent(events.Common.WindowClosing, watch(false))
+}
+
+// firstPaint gives the first window its colour. Wails can't tell a dark system
+// before it runs, and it starts services just ahead of the windows.
+type firstPaint struct{ app *application.App }
+
+func (f *firstPaint) ServiceStartup(context.Context, application.ServiceOptions) error {
+	if win, ok := f.app.Window.GetByName(mainWindowName); ok {
+		win.SetBackgroundColour(pageColour(f.app.Env.IsDarkMode()))
+	}
+	return nil
+}
+
+// pageColour is what the window shows until the page is drawn. It matches the
+// default theme, so a dark one doesn't open with a white flash.
+func pageColour(dark bool) application.RGBA {
+	if dark {
+		return application.NewRGB(16, 15, 15)
+	}
+	return application.NewRGB(255, 252, 240)
 }
 
 // window is the part of a Wails window raise needs.
