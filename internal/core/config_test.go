@@ -129,6 +129,26 @@ tunnels:
 	}
 }
 
+func TestMigrateGivesServeoItsLimit(t *testing.T) {
+	for name, test := range map[string]struct {
+		config string
+		want   int
+	}{
+		"old default":        {"version: 4\nprovider_expiration_minutes: {serveo: 0, pinggy: 60}", 10},
+		"no limits saved":    {"version: 4", 10},
+		"own value":          {"version: 4\nprovider_expiration_minutes: {serveo: 45}", 45},
+		"turned off by hand": {"version: 5\nprovider_expiration_minutes: {serveo: 0}", 0},
+	} {
+		cfg, _, err := Parse([]byte(test.config))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := cfg.ProviderExpirationMinutes["serveo"]; got != test.want {
+			t.Errorf("%s: serveo = %d minutes, want %d", name, got, test.want)
+		}
+	}
+}
+
 func TestMigrateLeavesOnboardedAloneOnCurrentConfigs(t *testing.T) {
 	cfg := &Config{Version: ConfigVersion, Onboarded: false, Tunnels: []TunnelConfig{{ID: "a"}}}
 	cfg.migrate()

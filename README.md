@@ -191,7 +191,9 @@ Run `ftm <command> --help` for the details. The old flags (`-web`, `-server`, `-
 | **Pinggy** | 60 minutes on the free plan | `pinggy`, downloaded for you |
 | **Tunnelmole** | None | `tunnelmole`, downloaded for you |
 | **localhost.run** | None | `ssh` |
-| **Serveo** | None | `ssh` |
+| **Serveo** | 10 minutes without a Serveo account | `ssh` |
+
+Serveo also shows your players a warning page before Foundry. If you add your SSH key to a free Serveo account the limit goes away: set `serveo: 0` under `provider_expiration_minutes` in `config.yaml` so ftm stops counting.
 
 Cloudflare is the default. Quick tunnels ignore your own `~/.cloudflared/config.yml`, so a named tunnel you set up for something else won't catch Foundry's traffic.
 
