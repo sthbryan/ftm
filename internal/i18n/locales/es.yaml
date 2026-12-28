@@ -365,7 +365,7 @@ connection_deleted_short: "Eliminada"
 provider_note_cloudflared: "Sin límite"
 provider_note_tunnelmole: "Sin cuenta"
 provider_note_localhostrun: "Por SSH"
-provider_note_serveo: "Por SSH"
+provider_note_serveo: "10 minutos sin cuenta"
 provider_note_pinggy: "60 minutos gratis"
 notifications_nudge: "Recibe un aviso si la mesa se cae o está por cerrarse"
 

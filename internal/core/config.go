@@ -14,6 +14,11 @@ const (
 	ConfigVersion = 5
 
 	LanguageAuto = "auto"
+
+	// serveoMinutes is how long Serveo keeps a link without an account. With the
+	// SSH key added to a free account there is no limit, and
+	// provider_expiration_minutes can say so with a 0.
+	serveoMinutes = 10
 )
 
 type Config struct {
@@ -43,7 +48,7 @@ func DefaultConfig() *Config {
 		ExpirationThresholds: []int{30, 15, 10, 5, 1},
 		ProviderExpirationMinutes: map[string]int{
 			"pinggy":       60,
-			"serveo":       0,
+			"serveo":       serveoMinutes,
 			"cloudflared":  0,
 			"tunnelmole":   0,
 			"localhostrun": 0,
@@ -78,6 +83,13 @@ func (c *Config) migrate() bool {
 			if c.Tunnels[i].Provider == "bore" {
 				c.Tunnels[i].Provider = ProviderCloudflared
 			}
+		}
+		// Older configs saved Serveo as having no limit, ftm's default then.
+		if c.ProviderExpirationMinutes["serveo"] == 0 {
+			if c.ProviderExpirationMinutes == nil {
+				c.ProviderExpirationMinutes = map[string]int{}
+			}
+			c.ProviderExpirationMinutes["serveo"] = serveoMinutes
 		}
 		changed = true
 	}

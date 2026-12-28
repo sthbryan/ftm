@@ -365,7 +365,7 @@ connection_deleted_short: "Deleted"
 provider_note_cloudflared: "No time limit"
 provider_note_tunnelmole: "No account"
 provider_note_localhostrun: "Over SSH"
-provider_note_serveo: "Over SSH"
+provider_note_serveo: "10 minutes without an account"
 provider_note_pinggy: "60 minutes free"
 notifications_nudge: "Get a notice if the table drops or is about to close"
 
