@@ -1,0 +1,878 @@
+/* The table: one composition for every moment. The name on the left, the
+ * engraving in the middle, what is known about the table on the right and the
+ * actions below (components/table). */
+
+/* One ink. Without ring colour the accent is the text's own, so controls and
+ * rings speak the same neutral; the seals in Settings keep their palettes. */
+html[data-ink][data-sephiro-theme] {
+  --sph-accent: var(--sph-text);
+  --sph-accent-hover: color-mix(in srgb, var(--sph-text) 88%, var(--sph-bg));
+  --sph-accent-pressed: color-mix(in srgb, var(--sph-text) 76%, var(--sph-bg));
+  --sph-accent-strong: var(--sph-text);
+  --sph-accent-soft: color-mix(in srgb, var(--sph-text) 12%, var(--sph-bg));
+  --sph-on-accent: var(--sph-bg);
+}
+
+/* ── Rings ──────────────────────────────────────────────────────────────── */
+
+.ftm-rings,
+.ftm-rings__ring,
+.ftm-rings__ghost {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+
+.ftm-rings {
+  --ring-width: 0.38;
+  --ring-off: color-mix(in srgb, var(--sph-text-muted) 58%, var(--sph-bg));
+  display: block;
+}
+
+.ftm-rings__ring {
+  stroke: var(--ring-off);
+  stroke-width: calc(var(--ring-width) * 0.8);
+  transition: stroke 180ms ease-out;
+  will-change: transform;
+}
+
+.ftm-rings__ring[data-lit],
+.ftm-rings__ghost {
+  stroke: var(--sph-accent);
+  stroke-width: calc(var(--ring-width) * 1.15);
+}
+
+.ftm-rings__ring path,
+.ftm-rings__ghost path {
+  fill: none;
+}
+
+.ftm-rings__ring g,
+.ftm-rings__ghost g {
+  transform-origin: 100px 100px;
+}
+
+.ftm-rings__ghost {
+  pointer-events: none;
+}
+
+.ftm-rings__ring .ftm-rings__plate {
+  stroke: none;
+  transition: fill 160ms ease-out;
+}
+
+.ftm-rings__plate[data-plate="button"] {
+  fill: var(--sph-surface);
+}
+
+/* Under a QR: always light, in every theme, so any phone reads it. */
+.ftm-rings__plate[data-plate="paper"] {
+  fill: var(--sph-text);
+}
+
+:root[data-theme="light"] .ftm-rings__plate[data-plate="paper"] {
+  fill: var(--sph-surface);
+}
+
+/* Opening: a light runs outwards through the rings. */
+.ftm-rings[data-look="opening"] .ftm-rings__ring {
+  animation: ftm-ring-light 1.5s ease-in-out calc(var(--ring) * 0.14s) infinite;
+}
+
+@keyframes ftm-ring-light {
+  0%,
+  60%,
+  100% {
+    stroke: var(--ring-off);
+  }
+  25% {
+    stroke: var(--sph-accent);
+  }
+}
+
+.ftm-mini-rings {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ftm-mini-rings path {
+  fill: none;
+  stroke: var(--sph-text-muted);
+  stroke-width: 1.7;
+  transition: stroke 180ms ease-out;
+}
+
+/* ── The disc ───────────────────────────────────────────────────────────── */
+
+.ftm-disc,
+.ftm-disc.sph-button {
+  position: relative;
+  display: grid;
+  width: var(--disc);
+  height: var(--disc);
+  min-width: 0;
+  flex: none;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sph-text);
+  font: inherit;
+}
+
+.ftm-disc.sph-button:hover {
+  background: none;
+}
+
+.ftm-disc .sph-button__label {
+  display: grid;
+  place-items: center;
+}
+
+.ftm-disc.sph-button:hover .ftm-rings__ring,
+.ftm-disc.sph-button:focus-visible .ftm-rings__ring {
+  stroke: var(--sph-accent);
+  transition-delay: calc(var(--ring) * 32ms);
+}
+
+.ftm-disc.sph-button:hover .ftm-rings__plate[data-plate="button"] {
+  fill: var(--sph-surface-elevated);
+}
+
+.ftm-disc__inside {
+  position: relative;
+  display: grid;
+  max-width: calc(var(--disc) * 0.48);
+  justify-items: center;
+  text-align: center;
+  white-space: normal;
+  transition: transform 120ms ease-out;
+}
+
+.ftm-disc.sph-button:active .ftm-disc__inside {
+  transform: scale(0.97);
+}
+
+.ftm-disc__word {
+  display: block;
+  font: 800 calc(var(--disc) * 0.135) / 0.92 var(--font-display);
+}
+
+.ftm-disc__word[data-long] {
+  max-width: min-content;
+  font-size: calc(var(--disc) * 0.095);
+  line-height: 0.98;
+}
+
+.ftm-disc__word[data-muted],
+.ftm-disc[data-muted] .ftm-disc__word {
+  color: var(--sph-text-muted);
+}
+
+.ftm-disc__count {
+  font: 850 calc(var(--disc) * 0.27) / 0.8 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  animation: ftm-count-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ftm-count-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.14em);
+  }
+}
+
+.ftm-disc__unit {
+  margin-top: calc(var(--disc) * 0.035);
+  font: 650 calc(var(--disc) * 0.046 + 1px) / 1 var(--font-display);
+}
+
+.ftm-disc__fade {
+  animation: fade-in 260ms ease-out 120ms backwards;
+}
+
+.ftm-code {
+  display: block;
+  width: calc(var(--disc) * 0.455);
+  fill: var(--sph-bg);
+}
+
+:root[data-theme="light"] .ftm-code {
+  fill: var(--sph-text);
+}
+
+/* ── The composition ────────────────────────────────────────────────────── */
+
+.ftm-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.ftm-table__stage {
+  /* What the actions below, the air around and a banner take from the height. */
+  --disc: min(100cqh - 98px - var(--taken, 0px), 46cqw, 760px);
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.375rem;
+}
+
+.ftm-content:has(.ftm-banner) .ftm-table__stage {
+  --taken: 64px;
+}
+
+.ftm-table:has(.ftm-nudge) .ftm-table__stage {
+  --taken: 52px;
+}
+
+.ftm-table__stage[data-dim] .ftm-rings {
+  opacity: 0.5;
+}
+
+.ftm-table[data-stale] .ftm-rings {
+  opacity: 0.45;
+}
+
+.ftm-table__name {
+  min-width: 0;
+}
+
+.ftm-table__name h1,
+.ftm-name-field.sph-textarea {
+  margin: 0;
+  color: var(--sph-text);
+  font: 800 min(4.9cqw, 66px) / 0.98 var(--font-display);
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+.ftm-table__name h1 {
+  text-wrap: balance;
+}
+
+/* Takes focus when the screen changes, for the keyboard and screen readers. */
+.ftm-table__name h1:focus,
+.ftm-settings h1:focus {
+  outline: none;
+}
+
+.ftm-table__name p,
+.ftm-table__side p {
+  margin: 0.5625rem 0 0;
+  color: var(--sph-text-muted);
+}
+
+.ftm-table__side {
+  display: grid;
+  width: 100%;
+  max-width: 18.5rem;
+  gap: 1.625rem;
+  justify-items: end;
+  justify-self: end;
+  text-align: right;
+}
+
+.ftm-table__side p[data-soon] {
+  color: var(--sph-warning);
+}
+
+.ftm-table__side .ftm-table__clock {
+  margin: 0;
+  color: var(--sph-text);
+  font: 800 min(4.6cqw, 56px) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ftm-table__side .ftm-table__say {
+  margin: 0;
+  color: var(--sph-text);
+  font-size: 1.0625rem;
+  text-wrap: balance;
+}
+
+.ftm-table__link.sph-button {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--sph-text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: right;
+  white-space: normal;
+}
+
+.ftm-table__link.sph-button:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.ftm-table__link .sph-button__label {
+  display: block;
+}
+
+/* An action that is only a word, flush with the text above it. */
+.ftm-text-action.sph-button {
+  height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0;
+  background: none;
+  color: var(--sph-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ftm-text-action.sph-button:hover {
+  background: none;
+  color: var(--sph-text);
+}
+
+/* ── The other tables ───────────────────────────────────────────────────── */
+
+.ftm-others {
+  display: grid;
+  max-height: calc(var(--disc) * 0.74);
+  gap: 0.25rem;
+  justify-items: end;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ftm-others__table.sph-button {
+  height: auto;
+  min-height: 3.625rem;
+  padding: 0;
+  background: none;
+  color: var(--sph-text);
+}
+
+.ftm-others__table.sph-button:hover {
+  background: none;
+}
+
+.ftm-others__table .sph-button__label {
+  gap: 0.75rem;
+  text-align: right;
+}
+
+.ftm-others__table .ftm-mini-rings {
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+
+.ftm-others__table:hover .ftm-mini-rings path {
+  stroke: var(--sph-text);
+}
+
+.ftm-others__text {
+  min-width: 0;
+  white-space: normal;
+}
+
+.ftm-others__text b {
+  display: block;
+  font: 750 1.375rem / 1.05 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.ftm-others__text small {
+  color: var(--sph-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Lined up with the names above it, not with their engravings. */
+.ftm-others__new.sph-button {
+  height: 2.75rem;
+  margin-right: 62px;
+  padding: 0;
+  background: none;
+  color: var(--sph-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ftm-others__new[data-alone].sph-button {
+  margin-right: 0;
+}
+
+.ftm-others__new.sph-button:hover {
+  background: none;
+  color: var(--sph-text);
+}
+
+/* ── Actions ────────────────────────────────────────────────────────────── */
+
+.ftm-actions {
+  display: flex;
+  min-height: 73px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-block: 0.75rem 1rem;
+  border-top: 1px solid transparent;
+}
+
+/* The line only shows when there is something under it to separate. */
+.ftm-actions:not(:empty) {
+  border-color: var(--sph-border);
+}
+
+form .ftm-actions:not(:empty) {
+  border-color: transparent;
+}
+
+.ftm-actions p {
+  margin: 0;
+  padding-inline: 0.625rem;
+  color: var(--sph-text-muted);
+}
+
+.ftm-action.sph-button,
+.ftm-hold.sph-hold-button {
+  height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 6px;
+  color: var(--sph-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ftm-action.sph-button:hover:not(:disabled) {
+  background: var(--sph-surface);
+  color: var(--sph-text);
+}
+
+.ftm-action.sph-button:active:not(:disabled) {
+  background: var(--sph-surface-elevated);
+}
+
+.ftm-action[data-strong].sph-button {
+  box-shadow: inset 0 0 0 1px var(--sph-border-strong);
+  color: var(--sph-text);
+}
+
+.ftm-disc .ftm-action.sph-button {
+  height: 2.25rem;
+  margin-top: 0.375rem;
+}
+
+.ftm-hold.sph-hold-button[data-variant="secondary"] {
+  background: none;
+  box-shadow: none;
+}
+
+.ftm-hold.sph-hold-button[data-variant="secondary"]:hover:not(:disabled) {
+  background: var(--sph-surface);
+  color: var(--sph-text);
+}
+
+.ftm-table .ftm-nudge {
+  align-self: center;
+  margin-bottom: 0.75rem;
+}
+
+/* ── New and edit ───────────────────────────────────────────────────────── */
+
+.ftm-field-label,
+.ftm-providers .sph-radio-group__legend {
+  display: block;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--sph-text-muted);
+  font: inherit;
+}
+
+.ftm-name-field.sph-textarea,
+.ftm-port-field .sph-input {
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--sph-border-strong);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ftm-name-field.sph-textarea {
+  display: block;
+  padding: 0 0 0.375rem;
+  field-sizing: content;
+  font-size: min(4.9cqw, 60px);
+  overflow: hidden;
+  resize: none;
+}
+
+.ftm-name-field.sph-textarea:focus-visible:not(:disabled),
+.ftm-port-field .sph-input:focus-visible:not(:disabled) {
+  border-color: var(--sph-text);
+  background: none;
+}
+
+.ftm-name-field.sph-textarea[aria-invalid="true"],
+.ftm-port-field .sph-input[aria-invalid="true"] {
+  border-color: var(--sph-danger);
+}
+
+.ftm-port-field {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  color: var(--sph-text-muted);
+}
+
+.ftm-port-field .sph-input {
+  width: 4.875rem;
+  height: 2.25rem;
+  padding: 0;
+  color: var(--sph-text);
+  font: 750 1.5rem / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.ftm-port-hint .ftm-text-action.sph-button {
+  display: flex;
+  margin: 0;
+  color: var(--sph-text);
+}
+
+.ftm-table__name .ftm-hold {
+  margin: 1rem 0 0 -1rem;
+}
+
+.ftm-providers {
+  width: min(100%, 15rem);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  justify-self: end;
+}
+
+.ftm-providers .sph-radio-group__options {
+  gap: 0;
+}
+
+.ftm-providers[data-size] .sph-radio-group__option {
+  min-height: 3.125rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ftm-providers .sph-radio-group__control {
+  margin: 0;
+  background: none;
+}
+
+.ftm-providers .sph-radio-group__label {
+  color: var(--sph-text-muted);
+  font: 750 1.3125rem / 1.05 var(--font-display);
+}
+
+.ftm-providers .sph-radio-group__option:hover .sph-radio-group__label,
+.ftm-providers .sph-radio-group__option:has(input:checked) .sph-radio-group__label {
+  color: var(--sph-text);
+}
+
+.ftm-providers .sph-radio-group__option-description {
+  font-size: 0.875rem;
+}
+
+/* ── Foundry, in the header ─────────────────────────────────────────────── */
+
+.ftm-beacon.sph-button {
+  gap: 0.5rem;
+  padding-inline: 0.625rem;
+  color: var(--sph-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.ftm-beacon.sph-button:hover {
+  background: none;
+  color: var(--sph-text);
+}
+
+.ftm-beacon__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sph-text);
+}
+
+.ftm-beacon[data-foundry="setup"] .ftm-beacon__dot {
+  background: var(--sph-warning);
+}
+
+.ftm-beacon[data-foundry="closed"] .ftm-beacon__dot {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.sph-popover__content:has(.ftm-foundry) {
+  width: 15.625rem;
+  padding: 0.875rem 1rem 0.5rem;
+  background: var(--sph-surface-elevated);
+  font-size: 0.9375rem;
+  /* Sephiro lines it up with the trigger's edge; this centres it below. */
+  translate: -3.5rem 0;
+}
+
+.ftm-foundry p {
+  margin: 0.375rem 0 0;
+  color: var(--sph-text-muted);
+}
+
+.ftm-foundry .ftm-foundry__title {
+  margin: 0;
+  color: var(--sph-text);
+  font: 750 1.375rem / 1.05 var(--font-display);
+}
+
+.ftm-foundry dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.625rem 0 0;
+}
+
+.ftm-foundry dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.875rem;
+}
+
+.ftm-foundry dt {
+  color: var(--sph-text-muted);
+}
+
+.ftm-foundry dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ftm-foundry .ftm-action.sph-button {
+  margin: 0.5rem -0.625rem 0;
+  padding-inline: 0.625rem;
+}
+
+.ftm-foundry .ftm-action.sph-button:hover:not(:disabled) {
+  background: var(--sph-raised);
+}
+
+/* ── Dialogs ────────────────────────────────────────────────────────────── */
+
+.ftm-wide-dialog {
+  width: min(44rem, 100vw - 2rem);
+  max-width: none;
+}
+
+/* An alert with nothing to add keeps no empty band above its buttons. */
+.sph-dialog__content:empty {
+  display: none;
+}
+
+/* Sephiro writes this state in English only; the dialog's title says enough. */
+.ftm-wide-dialog .sph-terminal__state {
+  display: none;
+}
+
+.ftm-error-text {
+  max-height: 50vh;
+  margin: 0;
+  overflow: auto;
+  color: var(--sph-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ── Floating window ────────────────────────────────────────────────────── */
+
+.ftm-mini {
+  --disc: min(100vw - 3rem, 100dvh - 7rem);
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  background: var(--sph-bg);
+  color: var(--sph-text);
+}
+
+.ftm-mini .ftm-rings {
+  --ring-width: 0.72;
+}
+
+/* No title bar of its own: this strip moves the window. On macOS the traffic
+ * lights sit at its left, so the name keeps to the right. */
+.ftm-mini > header {
+  width: 100%;
+  flex: none;
+  padding: 0.875rem 0.75rem 0.375rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ftm-mini h1 {
+  margin: 0;
+  overflow: hidden;
+  font: 750 1.25rem / 1.1 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-shell="mac"] .ftm-mini h1 {
+  padding-left: 4.25rem;
+  text-align: right;
+}
+
+.ftm-mini .ftm-disc {
+  margin: auto;
+}
+
+.ftm-mini .ftm-disc__unit {
+  font-size: 0.9375rem;
+}
+
+.ftm-mini > footer {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem 0.5rem;
+}
+
+.ftm-mini > footer p,
+.ftm-mini__note {
+  margin: auto;
+  color: var(--sph-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ftm-mini .ftm-action.sph-button,
+.ftm-mini .ftm-hold {
+  height: 2.375rem;
+  min-width: 0;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.ftm-mini > footer .ftm-action.sph-button,
+.ftm-mini > footer .ftm-hold {
+  flex: 1;
+}
+
+.ftm-mini__clock {
+  padding-inline: 0.375rem;
+  font: 750 1.25rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Narrow windows and phones ──────────────────────────────────────────── */
+
+@container page (max-width: 960px) {
+  .ftm-table__stage {
+    gap: 1rem;
+  }
+
+  .ftm-rings {
+    --ring-width: 0.44;
+  }
+
+  .ftm-table__link.sph-button,
+  .ftm-table__side .ftm-table__say {
+    font-size: 0.9375rem;
+  }
+
+  .ftm-providers[data-size] .sph-radio-group__option {
+    min-height: 2.75rem;
+  }
+}
+
+@container page (max-width: 700px) {
+  .ftm-table__stage {
+    --disc: min(88cqw, 400px);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    padding-block: 0.625rem 1.375rem;
+    text-align: center;
+  }
+
+  .ftm-table__name {
+    width: 100%;
+  }
+
+  .ftm-table__name h1,
+  .ftm-name-field.sph-textarea {
+    font-size: 2.75rem;
+    text-align: center;
+  }
+
+  .ftm-port-field,
+  .ftm-port-hint .ftm-text-action.sph-button {
+    justify-content: center;
+  }
+
+  .ftm-port-hint .ftm-text-action.sph-button {
+    margin-inline: auto;
+  }
+
+  .ftm-table__name .ftm-hold {
+    margin-left: 0;
+  }
+
+  .ftm-table__side {
+    justify-items: center;
+    justify-self: center;
+    text-align: center;
+  }
+
+  .ftm-table__side .ftm-table__clock {
+    font-size: 2.75rem;
+  }
+
+  .ftm-table__link.sph-button {
+    text-align: center;
+  }
+
+  .ftm-others {
+    max-height: none;
+    justify-items: center;
+  }
+
+  .ftm-others__new.sph-button {
+    margin-right: 0;
+  }
+
+  .ftm-providers {
+    width: 100%;
+    justify-self: center;
+    text-align: left;
+  }
+
+  .ftm-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--sph-bg);
+  }
+}

@@ -1,13 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link } from '@zovaris/sephiro/link';
-import { IconAction } from '@/components/IconAction';
-import { ArrowLeft, GearSix } from '@phosphor-icons/react';
+import { Button } from '@zovaris/sephiro/button';
 import { t } from '@/lib/stores/i18n';
 import { cycleTheme } from '@/lib/stores/theme';
 import { revealTheme } from '@/lib/themeReveal';
 import { navigate, route } from '@/router';
-import { Mark } from '@/components/Mark';
 import { FoundryBeacon } from '@/components/FoundryBeacon';
 import { dragRegion } from '@/lib/desktop';
 
@@ -43,38 +41,26 @@ export function Shell({ children }: { children: ComponentChildren }) {
     <div class="ftm-shell bg-bg text-text">
       <header class="ftm-header" data-scrolled={scrolled ? '' : undefined} {...dragRegion()}>
         <div class="ftm-header__inner">
-          <div class="flex min-w-0 flex-1">
-            <Link
-              href="/"
-              variant="subtle"
-              className="ftm-brand"
-              onClick={(event) => {
-                event.preventDefault();
-                navigate('/');
-              }}
-            >
-              <Mark class="ftm-brand__mark shrink-0" />
-              <span class="truncate text-sm font-medium">{t('app_name')}</span>
-            </Link>
-          </div>
-
+          <Link
+            href="/"
+            variant="subtle"
+            className="ftm-brand"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate('/');
+            }}
+          >
+            ftm
+          </Link>
           <FoundryBeacon />
-
-          {route.value === '/settings' ? (
-            <IconAction
-              label={t('go_back')}
-              side="bottom"
-              icon={<ArrowLeft size={18} />}
-              onClick={() => navigate('/')}
-            />
-          ) : (
-            <IconAction
-              label={t('settings')}
-              side="bottom"
-              icon={<GearSix size={18} />}
-              onClick={() => navigate('/settings')}
-            />
-          )}
+          <Button
+            variant="quiet"
+            motion="none"
+            className="ftm-header__action"
+            onClick={() => navigate(isHome ? '/settings' : '/')}
+          >
+            {isHome ? t('settings') : route.value === '/settings' ? t('go_back') : t('cancel')}
+          </Button>
         </div>
       </header>
 
@@ -83,9 +69,8 @@ export function Shell({ children }: { children: ComponentChildren }) {
         class="ftm-scroll"
         onScroll={(event) => setScrolled((event.currentTarget as HTMLElement).scrollTop > 2)}
       >
-        <div class={`ftm-content ${isHome ? '' : 'pt-2'}`}>{children}</div>
+        <div class="ftm-content">{children}</div>
       </main>
-
     </div>
   );
 }

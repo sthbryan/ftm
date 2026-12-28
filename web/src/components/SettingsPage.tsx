@@ -38,7 +38,7 @@ import {
 } from '@/lib/stores/installed';
 import { unlockSound } from '@/lib/sound';
 import { ThemeGrid, ThemeModeControl } from './ThemeGrid';
-import { useMomentFocus } from './ritual/useMomentFocus';
+import { useMomentFocus } from '@/lib/hooks/useMomentFocus';
 
 function Row({
   icon,

@@ -14,12 +14,10 @@ import { t } from '@/lib/stores/i18n';
  * an open table, not a card floating over the main action. Settings keeps the
  * switch for later.
  */
-export function NotificationNudge({ fallback }: { fallback?: string }) {
+export function NotificationNudge() {
   const pending = notificationStatus.value === 'pending' && !notificationsEnabled.value;
 
-  if (!pending) {
-    return fallback ? <p class="m-0 text-xs text-text-muted">{fallback}</p> : null;
-  }
+  if (!pending) return null;
 
   return (
     <div class="ftm-nudge" role="group" aria-label={t('enable_notifications_web')}>

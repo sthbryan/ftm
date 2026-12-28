@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatClock } from './duration';
+import { formatElapsed } from './duration';
 
-describe('formatClock', () => {
-  it('reads like a stopwatch', () => {
-    expect(formatClock(0)).toBe('0:00');
-    expect(formatClock(65_000)).toBe('1:05');
-    expect(formatClock(4_328_000)).toBe('1:12:08');
-    expect(formatClock(-5)).toBe('0:00');
+describe('formatElapsed', () => {
+  it('counts hours and minutes', () => {
+    expect(formatElapsed(0)).toBe('0:00');
+    expect(formatElapsed(53 * 60_000 + 59_000)).toBe('0:53');
+    expect(formatElapsed(134 * 60_000)).toBe('2:14');
+    expect(formatElapsed(-5)).toBe('0:00');
   });
 });

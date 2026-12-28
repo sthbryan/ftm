@@ -3,15 +3,14 @@ import { Button } from '@zovaris/sephiro/button';
 import { FieldMessage } from '@zovaris/sephiro/field-message';
 import { HoldButton } from '@zovaris/sephiro/hold-button';
 import { Input } from '@zovaris/sephiro/input';
-import { NumberInput } from '@zovaris/sephiro/number-input';
 import { RadioGroup } from '@zovaris/sephiro/radio-group';
 import { Spinner } from '@zovaris/sephiro/spinner';
-import { ArrowLeft, Sparkle } from '@phosphor-icons/react';
-import { IconAction } from '@/components/IconAction';
-import { busyPorts, checkFoundry, worldOn, worldTitle } from '@/lib/stores/foundry';
+import { Textarea } from '@zovaris/sephiro/textarea';
+import { nextVariant } from '@/lib/engraving';
+import { checkFoundry, foundryPorts, worldOn, worldTitle } from '@/lib/stores/foundry';
 import { t } from '@/lib/stores/i18n';
 import { detectPort, providers } from '@/lib/stores/providers';
-import { selectedPreset } from '@/lib/stores/ritual';
+import { selectedTable } from '@/lib/stores/ritual';
 import { toast } from '@/lib/stores/toast';
 import {
   createTunnel,
@@ -22,9 +21,11 @@ import {
   updateTunnel,
 } from '@/lib/stores/tunnels';
 import { navigate, type ConnectionRoute } from '@/router';
-import { ProviderIcon } from './ritual/ProviderIcon';
+import { Disc, DiscWord } from './table/Disc';
+import { Action } from './table/TableView';
 
 const DEFAULT_PORT = 30000;
+const NAME_MAX = 60;
 
 function leave() {
   navigate('/');
@@ -58,10 +59,8 @@ function Missing() {
 }
 
 /**
- * One sentence to fill in: open this world, from Foundry on this computer,
- * through this provider. The name is pre-filled with the world that is
- * running, so most GMs never type it; the Foundry port sits behind Details,
- * because it is the one number nobody knows and the page can find it itself.
+ * Editing happens where the table is: its name becomes the field, the
+ * engraving stays put and follows what is typed, and saving is the middle.
  */
 function ConnectionForm({ editId }: { editId: string | null }) {
   const isEdit = editId !== null;
@@ -69,30 +68,31 @@ function ConnectionForm({ editId }: { editId: string | null }) {
 
   const [name, setName] = useState(initial?.name ?? '');
   const [provider, setProvider] = useState(initial?.provider ?? 'cloudflared');
-  const [port, setPort] = useState<number | null>(initial?.port ?? DEFAULT_PORT);
-  const [suggested, setSuggested] = useState<number | null>(null);
+  const [port, setPort] = useState(String(initial?.port ?? DEFAULT_PORT));
+  const [variant, setVariant] = useState(initial?.engraving ?? 0);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  // New connections land in the name field; in edit mode nothing would take
-  // focus (the autofocus is off), so the heading does, like every moment's.
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  const field = (id: string) => form.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
 
   useEffect(() => {
-    if (isEdit) titleRef.current?.focus({ preventScroll: true });
-  }, [isEdit]);
+    const element = field('conn-name');
+    element?.focus({ preventScroll: true });
+    element?.setSelectionRange(element.value.length, element.value.length);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       await checkFoundry();
-      const found = await detectPort();
-      if (cancelled || isEdit) return;
-      setSuggested(found);
+      if (isEdit) return;
+      const found = await detectPort().catch(() => null);
       // Keep 30000 when nothing answers: Foundry may open after this page.
-      if (found !== null) setPort(found);
+      if (cancelled || !found) return;
+      setPort(String(found));
       // Name it after the world that is running, so the GM types nothing.
-      const world = found ? worldOn(found) : undefined;
+      const world = worldOn(found);
       if (world?.active && world.world) {
         const title = worldTitle(world.world);
         setName((current) => current || title);
@@ -116,33 +116,29 @@ function ConnectionForm({ editId }: { editId: string | null }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const foundryOnSuggested =
-    suggested !== null && (busyPorts.value ?? []).includes(suggested) && suggested !== port;
-  const portValid = port !== null && port >= 1 && port <= 65535;
+  const portNumber = /^\d+$/.test(port) ? Number(port) : 0;
+  const portValid = portNumber >= 1 && portNumber <= 65535;
   const nameMissing = !name.trim();
+  const foundryAt = foundryPorts.value ?? [];
+  const elsewhere = foundryAt.includes(portNumber) ? undefined : foundryAt[0];
 
   async function submit(event: Event) {
     event.preventDefault();
     if (submitting) return;
     setTried(true);
-    // Say why instead of leaving a disabled button with no reason on it.
-    if (!portValid) {
-      setDetailsOpen(true);
+    if (nameMissing || !portValid) {
+      field(nameMissing ? 'conn-name' : 'conn-port')?.focus();
       return;
     }
-    if (nameMissing) return;
 
     setSubmitting(true);
-    const data = { name: name.trim(), provider, localPort: port as number };
+    const data = { name: name.trim(), provider, localPort: portNumber, engraving: variant };
     try {
       if (editId) {
         await updateTunnel(editId, data);
-        toast.success(t('connection_updated', { name: data.name }));
-        selectedPreset.value = editId;
+        selectedTable.value = editId;
       } else {
-        const created = await createTunnel(data);
-        toast.success(t('connection_created', { name: data.name }));
-        selectedPreset.value = created.id;
+        selectedTable.value = (await createTunnel(data)).id;
       }
       leave();
     } catch (error) {
@@ -166,133 +162,93 @@ function ConnectionForm({ editId }: { editId: string | null }) {
     }
   }
 
-  const providerName = providers.value.find((option) => option.id === provider)?.name ?? provider;
-
-  const providerOptions = providers.value.map((option) => ({
-    value: option.id,
-    label: (
-      <span class="ftm-prov__name">
-        <ProviderIcon provider={option.id} />
-        <span>{option.name}</span>
-      </span>
-    ),
-    description: t(`provider_note_${option.id}`),
-  }));
-
   return (
-    <section class="ftm-page" aria-labelledby="connection-title">
-      <form onSubmit={submit} class="ftm-compose">
-        <div class="ftm-compose__text">
-          <header class="flex items-center gap-2">
-            <IconAction
-              label={t('go_back')}
-              side="bottom"
-              icon={<ArrowLeft size={18} />}
-              onClick={leave}
-            />
-            <h1 ref={titleRef} id="connection-title" tabIndex={-1} class="m-0 text-sm font-medium text-text-muted">
-              {isEdit ? t('edit_connection') : t('new_connection')}
-            </h1>
-          </header>
-
-          <p class="ftm-sentence">
-            {t('sentence_open')}{' '}
-            <Input
-              id="conn-name"
-              className="ftm-slot ftm-slot--name"
-              value={name}
-              required
-              autoFocus={!isEdit}
-              autoComplete="off"
-              aria-label={t('connection_name_label')}
-              placeholder={t('tunnel_name_hint')}
-              onInput={(event) => setName((event.target as HTMLInputElement).value)}
-            />{' '}
-            {t('sentence_port')} {t('sentence_using')}{' '}
-            <strong class="ftm-sentence__provider">{providerName}</strong>
-          </p>
-
-          <div class="ftm-compose__hints">
-            {tried && nameMissing && (
-              <FieldMessage variant="error">{t('name_required')}</FieldMessage>
-            )}
-            {!portValid && <FieldMessage variant="error">{t('port_invalid')}</FieldMessage>}
-            {foundryOnSuggested && (
-              <Button variant="secondary" size="sm" onClick={() => setPort(suggested)}>
-                <Sparkle size={16} />
-                {t('port_use_detected', { port: suggested ?? '' })}
-              </Button>
-            )}
-            <p class="m-0">{t('form_tips_name')}</p>
-            <p class="m-0">{t('form_tips_provider')}</p>
-          </div>
-
-          <details
-            class="ftm-details ftm-compose__details"
-            open={detailsOpen}
-            onToggle={(event) => setDetailsOpen((event.target as HTMLDetailsElement).open)}
-          >
-            <summary>{t('details')}</summary>
-            <div class="ftm-details__body">
-              <label class="ftm-compose__field">
-                <span>{t('local_port')}</span>
-                <NumberInput
-                  id="conn-port"
-                  value={port}
-                  min={1}
-                  max={65535}
-                  step={1}
-                  format={{ useGrouping: false }}
-                  invalid={!portValid}
-                  label={t('local_port')}
-                  onValueChange={setPort}
-                />
-              </label>
-              <p class="m-0 text-xs text-text-muted">{t('form_tips_port')}</p>
-            </div>
-          </details>
-
-          <div class="ftm-compose__actions">
-            <Button
-              variant="primary"
-              size="lg"
-              type="submit"
-              loading={submitting}
-              disabled={!portValid || nameMissing}
-            >
-              {isEdit ? t('save') : t('create_connection')}
-            </Button>
-            <Button variant="quiet" size="lg" onClick={leave}>
-              {t('cancel')}
-            </Button>
-            {isEdit && (
-              <HoldButton
-                variant="danger"
-                size="md"
-                className="ms-auto"
-                holdLabel={t('keep_holding')}
-                confirmedLabel={t('connection_deleted_short')}
-                hint={t('confirm_delete_body', { 0: initial?.name ?? '' })}
-                onConfirm={() => void remove()}
-              >
-                {t('delete')}
-              </HoldButton>
-            )}
-          </div>
-        </div>
-
-        <div class="ftm-compose__providers">
-          <RadioGroup
-            name="provider"
-            label={t('provider_label')}
-            value={provider}
-            options={providerOptions}
-            onValueChange={setProvider}
-            className="ftm-provider-table"
+    <form ref={form} class="ftm-table" noValidate aria-label={isEdit ? t('edit_connection') : t('new_connection')} onSubmit={submit}>
+      <div class="ftm-table__stage">
+        <div class="ftm-table__name">
+          <label class="ftm-field-label" for="conn-name">
+            {isEdit ? t('connection_name_label') : t('new_connection')}
+          </label>
+          <Textarea
+            id="conn-name"
+            className="ftm-name-field"
+            rows={1}
+            maxLength={NAME_MAX}
+            value={name}
+            invalid={tried && nameMissing}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={t('connection_name_label')}
+            onInput={(event) => setName((event.target as HTMLTextAreaElement).value.replace(/\n/g, ' '))}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              form.current?.requestSubmit();
+            }}
           />
-          <p class="ftm-compose__note">{t('provider_install_note')}</p>
+          {tried && nameMissing && <FieldMessage variant="error">{t('name_required')}</FieldMessage>}
+
+          <div class="ftm-port-field">
+            <label for="conn-port">{t('port')}</label>
+            <Input
+              id="conn-port"
+              value={port}
+              inputMode="numeric"
+              maxLength={5}
+              autoComplete="off"
+              invalid={!portValid}
+              onInput={(event) => setPort((event.target as HTMLInputElement).value.trim())}
+            />
+          </div>
+          {!portValid && <FieldMessage variant="error">{t('port_invalid')}</FieldMessage>}
+          {elsewhere !== undefined && (
+            <p class="ftm-port-hint">
+              {t('foundry_elsewhere', { port: elsewhere })}
+              <Button
+                variant="quiet"
+                motion="none"
+                className="ftm-text-action"
+                onClick={() => setPort(String(elsewhere))}
+              >
+                {t('foundry_use_port', { port: elsewhere })}
+              </Button>
+            </p>
+          )}
+          {isEdit && (
+            <HoldButton
+              variant="secondary"
+              className="ftm-hold"
+              holdLabel={t('keep_holding')}
+              confirmedLabel={t('connection_deleted_short')}
+              hint={t('confirm_delete_body', { 0: initial?.name ?? '' })}
+              onConfirm={() => void remove()}
+            >
+              {t('hold_to_delete')}
+            </HoldButton>
+          )}
         </div>
-      </form>
-    </section>
+
+        <Disc name={name} variant={variant} submit muted={nameMissing || submitting}>
+          <DiscWord>{isEdit ? t('save') : t('create')}</DiscWord>
+        </Disc>
+
+        <RadioGroup
+          name="provider"
+          label={t('provider_label')}
+          value={provider}
+          options={providers.value.map((option) => ({
+            value: option.id,
+            label: option.name,
+            description: t(`provider_note_${option.id}`),
+          }))}
+          onValueChange={setProvider}
+          className="ftm-providers"
+        />
+      </div>
+
+      <footer class="ftm-actions">
+        <Action onClick={() => setVariant(nextVariant(variant))}>{t('another_engraving')}</Action>
+      </footer>
+    </form>
   );
 }

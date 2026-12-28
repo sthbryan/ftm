@@ -15,8 +15,7 @@ import (
 // key with a prefix missing here fails the test: add the family when you add
 // one to the code.
 var dynamicKeyFamilies = map[string][]string{
-	"foundry_": {"answers", "other", "silent", "unknown"}, // web/src/lib/ritual.ts FoundryCheck
-	// ConnectionPage provider cards; the ids /api/providers returns.
+	// ConnectionPage provider options; the ids /api/providers returns.
 	"provider_note_": {"cloudflared", "tunnelmole", "localhostrun", "serveo", "pinggy", "bore"},
 	"lang_":          {LangEN, LangES, LangPT}, // SettingsPage language picker
 	// SettingsPage provider rows; process.BinarySource ("none" is skipped there).

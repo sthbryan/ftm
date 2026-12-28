@@ -127,6 +127,8 @@ export function renderNotificationEvent(event: NotificationEvent): void {
     return;
   }
 
+  // The table on screen already shows what just happened to it.
+  if (['/', '/mini'].includes(window.location.pathname)) return;
   toast.show(body, toastType);
 }
 
