@@ -1,6 +1,10 @@
 package tui
 
 import (
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sthbryan/ftm/internal/core"
@@ -30,8 +34,11 @@ func (m *Model) handleEditorKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "left", "right":
 		m.handleProviderNav(msg.String())
 
+	case "backspace":
+		m.eraseInput()
+
 	default:
-		m.handleEditorInput(msg.String())
+		m.typeInput(msg.Text)
 	}
 
 	return m, nil
@@ -75,41 +82,48 @@ func (m *Model) handleProviderNav(dir string) {
 	m.Draft.Provider = string(providers[idx])
 }
 
-func (m *Model) handleEditorInput(s string) {
+// maxName is far more than a name needs, and keeps a stray paste out.
+const maxName = 120
+
+// typeInput adds typed or pasted text to the field with the focus.
+func (m *Model) typeInput(text string) {
 	switch m.EditorFocus {
 	case 0:
-		m.handleNameInput(s)
+		for _, r := range text {
+			if unicode.IsPrint(r) && utf8.RuneCountInString(m.Draft.Name) < maxName {
+				m.Draft.Name += string(r)
+			}
+		}
 
 	case 2:
-		m.handlePortInput(s)
+		for _, r := range text {
+			if r >= '0' && r <= '9' && len(m.Draft.Port) < 5 {
+				m.Draft.Port += string(r)
+			}
+		}
 	}
 }
 
-func (m *Model) handleNameInput(s string) {
-	if s == "backspace" {
-		if len(m.Draft.Name) > 0 {
-			m.Draft.Name = m.Draft.Name[:len(m.Draft.Name)-1]
-		}
-	} else if s == "space" {
-		m.Draft.Name += " "
-	} else if len(s) == 1 {
-		m.Draft.Name += s
-	}
-}
+func (m *Model) eraseInput() {
+	switch m.EditorFocus {
+	case 0:
+		_, size := utf8.DecodeLastRuneInString(m.Draft.Name)
+		m.Draft.Name = m.Draft.Name[:len(m.Draft.Name)-size]
 
-func (m *Model) handlePortInput(s string) {
-	if s == "backspace" {
-		if len(m.Draft.Port) > 0 {
-			m.Draft.Port = m.Draft.Port[:len(m.Draft.Port)-1]
-		}
-	} else if s >= "0" && s <= "9" && len(m.Draft.Port) < 5 {
-		m.Draft.Port += s
+	case 2:
+		m.Draft.Port = m.Draft.Port[:max(len(m.Draft.Port)-1, 0)]
 	}
 }
 
 func (m *Model) saveTunnel() {
+	m.Draft.Name = strings.TrimSpace(m.Draft.Name)
 	if m.Draft.Name == "" || m.Draft.Port == "" {
 		m.showMessage(i18n.T("validation_required_fields"))
+		return
+	}
+	if port := parsePort(m.Draft.Port); port < 1 || port > 65535 {
+		m.EditorFocus = 2
+		m.showMessage(i18n.T("port_invalid"))
 		return
 	}
 

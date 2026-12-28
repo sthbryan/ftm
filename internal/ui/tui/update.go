@@ -33,6 +33,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		ui.SetDarkBackground(msg.IsDark())
 		return m, nil
 
+	case tea.PasteMsg:
+		if m.entersText() {
+			m.typeInput(msg.Content)
+		}
+		return m, nil
+
 	case messageExpiredMsg:
 		if msg.seq == m.messageSeq {
 			m.Message = ""
