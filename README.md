@@ -113,7 +113,7 @@ WebKitGTK 4.1 ships inside the image, helper processes included. WebKitGTK looks
 | Windows | `ftm-windows-x64.exe` | `ftm-desktop-windows.exe` |
 | Linux x64 | `ftm-linux-x64` | `ftm-desktop-linux-x86_64.AppImage` |
 | Linux ARM64 | `ftm-linux-arm64` | |
-| macOS Intel | `ftm-macos-x64` | `ftm-desktop-macos.app.zip` |
+| macOS Intel | `ftm-macos-x64` | |
 | macOS Apple Silicon | `ftm-macos-arm64` | `ftm-desktop-macos.app.zip` |
 
 ```bash
