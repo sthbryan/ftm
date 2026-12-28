@@ -66,7 +66,7 @@
 }
 
 :root {
-  /* ftm ships Inter and JetBrains Mono; Sephiro's sheets ask for Geist. */
+  /* ftm ships Sofia Sans and JetBrains Mono; Sephiro's sheets ask for Geist. */
   --sph-font-sans: var(--font-sans);
   --sph-font-mono: var(--font-mono);
 

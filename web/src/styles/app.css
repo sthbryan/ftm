@@ -4,8 +4,8 @@
 @import "./sephiro.css";
 
 @theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Sofia Sans", system-ui, sans-serif;
+  --font-serif: "Sofia Sans Extra Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
