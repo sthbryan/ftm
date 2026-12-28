@@ -3,45 +3,19 @@
 package notify
 
 import (
-	"fmt"
-	"os/exec"
-	"syscall"
+	"encoding/xml"
+	"strings"
 	"unsafe"
 
+	"git.sr.ht/~jackmordaunt/go-toast/v2/wintoast"
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
-// appUserModelID matches the identity in cmd/ftm-desktop/winres/winres.json, so a toast
-// is attributed to ftm instead of to the PowerShell host process.
-const appUserModelID = "com.justcallmebryan.ftm"
-
-var (
-	shell32               = windows.NewLazySystemDLL("shell32.dll")
-	procSetAppUserModelID = shell32.NewProc("SetCurrentProcessExplicitAppUserModelID")
-)
-
-func init() {
-	id, err := windows.UTF16PtrFromString(appUserModelID)
-	if err != nil {
-		return
-	}
-
-	// Best effort: without it the toast still fires, it is just attributed to
-	// the host process instead of the app.
-	_, _, _ = procSetAppUserModelID.Call(uintptr(unsafe.Pointer(id)))
-}
-
-// runPowerShell runs a script without flashing a console window. Every
-// notification used to open one.
-// createNoWindow is CREATE_NO_WINDOW: powershell gets no console at all, so
-// nothing can flash before -WindowStyle Hidden applies.
-const createNoWindow = 0x08000000
-
-func runPowerShell(script string) error {
-	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
-	return cmd.Run()
-}
+// appID is what Windows files ftm's notices under, unless the Microsoft Store
+// installed it. It matches the identity in
+// cmd/ftm-desktop/winres/winres.json.
+const appID = "com.justcallmebryan.ftm"
 
 type windowsNotifier struct{}
 
@@ -53,35 +27,56 @@ func (n *windowsNotifier) IsAvailable() bool {
 	return true
 }
 
+// Notify talks to Windows directly. PowerShell can show a notice too, but it
+// hangs when a program without a console starts it, as the desktop app does.
 func (n *windowsNotifier) Notify(title, body string) error {
-	script := fmt.Sprintf(`
-[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-$template = '<toast><visual><binding template="ToastText02"><text id="1">%s</text><text id="2">%s</text></binding></visual></toast>'
-$xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-$xml.LoadXml($template)
-$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('%s').Show($toast)
-`, escapePowerShell(title), escapePowerShell(body), appUserModelID)
-
-	return runPowerShell(script)
+	id, err := sender()
+	if err != nil {
+		return err
+	}
+	return wintoast.Push(id, toastXML(title, body))
 }
 
-func escapePowerShell(s string) string {
-	result := ""
-	for _, c := range s {
-		switch c {
-		case '"':
-			result += "`\""
-		case '`':
-			result += "``"
-		case '$':
-			result += "`$"
-		default:
-			result += string(c)
-		}
+// sender is the name to send notices under. The Store gives ftm one that
+// Windows knows. Otherwise ftm has to register its own: Windows drops notices
+// from an app it doesn't know, without an error.
+func sender() (string, error) {
+	if id := storeID(); id != "" {
+		return id, nil
 	}
-	return result
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Classes\AppUserModelId\`+appID, registry.SET_VALUE)
+	if err != nil {
+		return "", err
+	}
+	defer key.Close()
+	return appID, key.SetStringValue("DisplayName", "Foundry Tunnel Manager")
+}
+
+var currentAppID = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentApplicationUserModelId")
+
+// storeID is the name the Store installed ftm under, or "" for other installs.
+func storeID() string {
+	if currentAppID.Find() != nil {
+		return ""
+	}
+	id := make([]uint16, 256)
+	length := uint32(len(id))
+	if code, _, _ := currentAppID.Call(uintptr(unsafe.Pointer(&length)), uintptr(unsafe.Pointer(&id[0]))); code != 0 {
+		return ""
+	}
+	return windows.UTF16ToString(id)
+}
+
+// toastXML is silent because ftm plays its own sound, when sounds are on.
+func toastXML(title, body string) string {
+	return `<toast><visual><binding template="ToastGeneric"><text>` + escape(title) + `</text><text>` + escape(body) +
+		`</text></binding></visual><audio silent="true"/></toast>`
+}
+
+func escape(s string) string {
+	var b strings.Builder
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
 }
 
 type windowsSoundPlayer struct{}
@@ -94,19 +89,24 @@ func (s *windowsSoundPlayer) IsAvailable() bool {
 	return true
 }
 
+var messageBeep = windows.NewLazySystemDLL("user32.dll").NewProc("MessageBeep")
+
+// PlaySound plays one of the sounds the user has chosen in Windows.
 func (s *windowsSoundPlayer) PlaySound(t SoundType) error {
-	sounds := map[SoundType]string{
-		SoundStartup: ".Windows_NotifyCalendar",
-		SoundSuccess: ".Windows_Notify-Calendar",
-		SoundError:   ".Windows_GTalk",
-		SoundWarning: ".Windows_Notify-Reminder",
-		SoundAlert:   ".Windows_Notify-Messaging",
-		SoundInfo:    ".Windows_Notify-Chat",
+	const (
+		hand        = 0x10
+		exclamation = 0x30
+		asterisk    = 0x40
+	)
+	sound := uintptr(asterisk)
+	switch t {
+	case SoundError:
+		sound = hand
+	case SoundWarning, SoundAlert:
+		sound = exclamation
 	}
-	soundName, ok := sounds[t]
-	if !ok {
-		return nil
+	if ok, _, err := messageBeep.Call(sound); ok == 0 {
+		return err
 	}
-	script := fmt.Sprintf(`Add-Type -AssemblyName System.Windows.Forms; [System.Media.SystemSounds]::%s.Play()`, soundName)
-	return runPowerShell(script)
+	return nil
 }

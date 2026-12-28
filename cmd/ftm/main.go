@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	updater.RemoveReplaced()
 	os.Exit(cli.Execute(context.Background(), os.Args[1:], deps()))
 }
 
