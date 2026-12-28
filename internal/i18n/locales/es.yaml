@@ -83,8 +83,6 @@ notification_tunnel_expiring: "El enlace de {name} se cierra en {minutes} minuto
 notification_tunnel_expired: "El enlace de {name} se cerró. Iníciala otra vez para tener uno nuevo."
 notify_visitor_title: "Alguien abrió tu enlace"
 notify_visitor_body: "{0}: {1} visitas en los últimos 5 minutos"
-notify_title_installing: "Preparando"
-notify_installing: "Preparando el programa del túnel. Solo pasa la primera vez."
 notify_title_open: "Mesa abierta"
 notify_tunnel_active: "{0} está abierta en {1}"
 notify_title_error: "No se abrió"

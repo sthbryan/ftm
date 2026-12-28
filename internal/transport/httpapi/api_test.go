@@ -281,9 +281,6 @@ func TestStartInstallsTheProviderThenStartsAndStopStops(t *testing.T) {
 	if e := stream.next(eventTunnelState); e.Data["state"] != "installing" || e.Data["provider"] != "cloudflared" {
 		t.Fatalf("first tunnel_state = %v", e.Data)
 	}
-	if e := stream.next(eventNotification); e.Data["notification"].(map[string]any)["title"] != "Getting ready" {
-		t.Fatalf("notification = %v", e.Data)
-	}
 	if e := stream.next(eventInstall); e.Data["percent"] != 40.0 || e.Data["done"] != false {
 		t.Fatalf("install = %v", e.Data)
 	}
