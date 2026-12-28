@@ -95,15 +95,35 @@ func (u *upstream) dial(ctx context.Context, _, _ string) (net.Conn, error) {
 	return DialLoopback(ctx, u.port)
 }
 
+// pick returns the loopback to dial. Only the first look, or the one after a
+// failure, waits for an answer: later ones run in the background, since a
+// Foundry busy loading a world can take a while and every new connection would
+// wait with it.
 func (u *upstream) pick(ctx context.Context) string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if u.host != "" && time.Since(u.checked) < upstreamRecheck {
+	if u.host == "" {
+		u.host = answeringLoopback(ctx, u.port)
+		u.checked = time.Now()
 		return u.host
 	}
-	u.host = answeringLoopback(ctx, u.port)
-	u.checked = time.Now()
+	if time.Since(u.checked) >= upstreamRecheck {
+		u.checked = time.Now()
+		go u.recheck()
+	}
 	return u.host
+}
+
+// recheck moves to the loopback that answers now. When none does, the one in
+// use stays until a dial to it fails.
+func (u *upstream) recheck() {
+	host := answeringLoopback(context.Background(), u.port)
+	if host == "" {
+		return
+	}
+	u.mu.Lock()
+	u.host = host
+	u.mu.Unlock()
 }
 
 func (u *upstream) forget() {

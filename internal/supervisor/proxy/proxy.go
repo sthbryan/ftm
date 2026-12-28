@@ -63,8 +63,11 @@ func Start(targetPort int, opts Options) (*Proxy, error) {
 	transport.IdleConnTimeout = idleUpstreamTimeout
 	reverse.Transport = transport
 	reverse.BufferPool = copyBuffers
-	reverse.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
-		foundry.forget()
+	reverse.ErrorHandler = func(w http.ResponseWriter, r *http.Request, _ error) {
+		// A player who left cancels the request; Foundry is still there.
+		if r.Context().Err() == nil {
+			foundry.forget()
+		}
 		w.WriteHeader(http.StatusBadGateway)
 	}
 
