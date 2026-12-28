@@ -1,4 +1,5 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
+import { useMemo } from 'preact/hooks';
 
 export const now = signal(Date.now());
 
@@ -22,4 +23,13 @@ export function useClock(): () => void {
       subscribers = 0;
     }
   };
+}
+
+/**
+ * What `read` makes of the current time. The component renders again only when
+ * that answer changes, not on every tick: `h:mm` changes once a minute. `deps`
+ * lists what `read` uses besides the time.
+ */
+export function useNow<T>(read: (time: number) => T, deps: readonly unknown[]): T {
+  return useMemo(() => computed(() => read(now.value)), deps).value;
 }
