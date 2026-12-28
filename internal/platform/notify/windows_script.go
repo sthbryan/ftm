@@ -9,10 +9,8 @@ import (
 // is attributed to ftm instead of to the PowerShell host process.
 const appUserModelID = "com.justcallmebryan.ftm"
 
-// toastScript shows a Windows notice. Installed from the Store, ftm has an
-// identity of its own and asking for a notifier just works. Otherwise Windows
-// drops every notice from an app it hasn't been told about, without an error,
-// so ftm registers its name first.
+// toastScript shows a Windows notice. Windows drops notices from an app it
+// hasn't been told about, without an error, so ftm registers its name first.
 func toastScript(title, body string) string {
 	return fmt.Sprintf(`$ErrorActionPreference = 'Stop'
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
@@ -20,15 +18,10 @@ func toastScript(title, body string) string {
 $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
 $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>%[1]s</text><text>%[2]s</text></binding></visual></toast>')
 $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-try {
-  $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier()
-} catch {
-  $key = 'HKCU:\Software\Classes\AppUserModelId\%[3]s'
-  if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
-  Set-ItemProperty -Path $key -Name DisplayName -Value 'Foundry Tunnel Manager'
-  $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('%[3]s')
-}
-$notifier.Show($toast)
+$key = 'HKCU:\Software\Classes\AppUserModelId\%[3]s'
+if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+Set-ItemProperty -Path $key -Name DisplayName -Value 'Foundry Tunnel Manager'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('%[3]s').Show($toast)
 `, escapeToast(title), escapeToast(body), appUserModelID)
 }
 
