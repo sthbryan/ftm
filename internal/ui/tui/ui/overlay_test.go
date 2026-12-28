@@ -91,22 +91,22 @@ func TestOverlayWithoutASizeFallsBackToTheForeground(t *testing.T) {
 
 func TestOverlayDimsWhatItCovers(t *testing.T) {
 	list := lipgloss.NewStyle().
-		Foreground(ThemeDefault.Accent).
-		Background(ThemeDefault.Online).
-		Render("ONLINE")
+		Foreground(Current.Text).
+		Background(Current.Select).
+		Render("CHOSEN")
 
 	out := Overlay(list, "MODAL", 40, 12)
 
-	if strings.Contains(out, "MODAL") && !strings.Contains(out, "ONLINE") {
+	if strings.Contains(out, "MODAL") && !strings.Contains(out, "CHOSEN") {
 		t.Fatal("the background text is gone")
 	}
-	if strings.Count(out, "ONLINE") != 1 {
+	if strings.Count(out, "CHOSEN") != 1 {
 		t.Fatal("the background was not composed once")
 	}
 
 	background := ""
 	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(ansi.Strip(line), "ONLINE") {
+		if strings.Contains(ansi.Strip(line), "CHOSEN") {
 			background = line
 		}
 	}

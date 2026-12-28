@@ -11,7 +11,7 @@ import (
 	"github.com/sthbryan/ftm/internal/platform/clipboard"
 	"github.com/sthbryan/ftm/internal/platform/notify"
 	"github.com/sthbryan/ftm/internal/platform/open"
-	"github.com/sthbryan/ftm/internal/updater"
+	"github.com/sthbryan/ftm/internal/ui/tui/views"
 )
 
 func (m *Model) handleListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -51,7 +51,7 @@ func (m *Model) handleListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleListDelete()
 
 	case key.Matches(msg, m.Keys.Update):
-		return m.handleListUpdate()
+		m.askToUpdate()
 	}
 
 	return m, nil
@@ -69,16 +69,23 @@ func (m *Model) moveCursorDown() {
 	}
 }
 
+// handleListToggle opens the chosen table or closes it. Closing one with
+// players in it asks first; an empty one just closes.
 func (m *Model) handleListToggle() (tea.Model, tea.Cmd) {
-	if item, ok := m.selectedItem(); ok {
-		if item.Running {
-			m.playBeep()
-			return m, m.stopTunnel(item)
-		}
+	item, ok := m.selectedItem()
+	if !ok || m.phase(item) == views.Installing || m.phase(item) == views.Closing {
+		return m, nil
+	}
+	if !item.Running {
 		m.playBeep()
 		return m, m.startTunnel(item)
 	}
-	return m, nil
+	if item.Status.ActiveSessions > 0 {
+		m.ask(confirmCloseTunnel, item.Tunnel.ID, item.Tunnel.Name)
+		return m, nil
+	}
+	m.playBeep()
+	return m, m.stopTunnel(item)
 }
 
 func (m *Model) handleListLogs() (tea.Model, tea.Cmd) {
@@ -99,16 +106,17 @@ func (m *Model) handleListCopy() {
 func (m *Model) startNewTunnel() {
 	m.State = viewNewTunnel
 	m.EditorFocus = 0
-	m.Draft = TunnelDraft{
-		Provider: string(core.ProviderCloudflared),
-		Port:     "30000",
-	}
+	m.Draft = newDraft()
+}
+
+func newDraft() TunnelDraft {
+	return TunnelDraft{Provider: string(core.ProviderCloudflared), Port: "30000"}
 }
 
 func (m *Model) startEditTunnel() (tea.Model, tea.Cmd) {
 	if item, ok := m.selectedItem(); ok {
-		if item.Status.State != core.TunnelStateStopped {
-			m.showMessage(i18n.T("error_tunnel_running"))
+		if item.Running {
+			m.showProblem(i18n.T("error_tunnel_running"))
 			return m, nil
 		}
 		m.State = viewEditTunnel
@@ -126,16 +134,14 @@ func (m *Model) startEditTunnel() (tea.Model, tea.Cmd) {
 
 func (m *Model) handleListDelete() (tea.Model, tea.Cmd) {
 	if item, ok := m.selectedItem(); ok {
-		m.pendingDeleteID = item.Tunnel.ID
-		m.pendingDeleteName = item.Tunnel.Name
-		m.State = viewConfirm
+		m.ask(confirmDeleteTunnel, item.Tunnel.ID, item.Tunnel.Name)
 	}
 	return m, nil
 }
 
 func (m *Model) confirmDelete() (tea.Model, tea.Cmd) {
-	id := m.pendingDeleteID
-	m.cancelDelete()
+	id := m.pendingID
+	m.cancelModal()
 
 	if id == "" {
 		return m, nil
@@ -151,7 +157,7 @@ func (m *Model) confirmDelete() (tea.Model, tea.Cmd) {
 	}
 
 	if saveErr != nil {
-		m.showMessage(i18n.T("error_saving_config") + ": " + saveErr.Error())
+		m.showProblem(i18n.T("error_saving_config") + ": " + saveErr.Error())
 	} else {
 		m.showMessage(i18n.T("tunnel_deleted"))
 	}
@@ -159,36 +165,21 @@ func (m *Model) confirmDelete() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *Model) cancelDelete() {
-	m.pendingDeleteID = ""
-	m.pendingDeleteName = ""
-	m.State = viewList
-}
-
-func (m *Model) cancelConfirm() {
-	if m.pendingConfirm == confirmClearTunnels {
-		m.pendingConfirm = confirmDeleteTunnel
-		m.State = viewSettings
-		return
-	}
-	m.cancelDelete()
-}
-
 func (m *Model) copyTunnelURL(item TunnelItem) {
 	if item.Status.PublicURL != "" {
 		if err := clipboard.Write(item.Status.PublicURL); err != nil {
-			m.showMessage(i18n.T("copy_failed") + ": " + err.Error())
+			m.showProblem(i18n.T("copy_failed") + ": " + err.Error())
 			return
 		}
 		m.showMessage(i18n.T("url_copied"))
 		return
 	}
-	m.showMessage(i18n.T("error_no_url"))
+	m.showProblem(i18n.T("error_no_url"))
 }
 
 func (m *Model) openDashboard() {
 	if err := openDashboard(m.App); err != nil {
-		m.showMessage(i18n.TF("error_dashboard", err.Error()))
+		m.showProblem(i18n.TF("error_dashboard", err.Error()))
 		return
 	}
 	m.showMessage(i18n.T("dashboard_opened"))
@@ -196,22 +187,10 @@ func (m *Model) openDashboard() {
 
 func (m *Model) openConfigDir() {
 	if err := open.Dir(m.App.ConfigDir()); err != nil {
-		m.showMessage(i18n.TF("error_config", err.Error()))
+		m.showProblem(i18n.TF("error_config", err.Error()))
 		return
 	}
 	m.showMessage(i18n.T("config_opened"))
-}
-
-func (m *Model) handleListUpdate() (tea.Model, tea.Cmd) {
-	if m.UpdateAvailable == nil {
-		return m, nil
-	}
-	if m.UpdateAvailable.Method != updater.MethodSelf {
-		m.showMessage(i18n.T(m.UpdateAvailable.Method.HintKey()))
-		return m, nil
-	}
-	m.showMessage(i18n.T("update_applying"))
-	return m, m.applyUpdateCmd()
 }
 
 func (m *Model) playBeep() {

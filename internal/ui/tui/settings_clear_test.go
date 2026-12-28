@@ -9,6 +9,7 @@ import (
 	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
 	"github.com/sthbryan/ftm/internal/store"
+	"github.com/sthbryan/ftm/internal/ui/tui/views"
 )
 
 func modelWithTunnels(t *testing.T, names ...string) *Model {
@@ -41,8 +42,8 @@ func TestSettingsShowsTheConnectionCount(t *testing.T) {
 		t.Fatalf("TunnelCount = %d, want 2", got)
 	}
 
-	out := m.viewSettings()
-	if !strings.Contains(out, i18n.T("reset_connections")) {
+	out := screen(m)
+	if !strings.Contains(out, i18n.TF("reset_connections", 2)) {
 		t.Error("the settings panel does not offer clearing every connection")
 	}
 }
@@ -50,14 +51,14 @@ func TestSettingsShowsTheConnectionCount(t *testing.T) {
 func TestClearingAsksBeforeDeleting(t *testing.T) {
 	m := modelWithTunnels(t, "First", "Second")
 	m.openSettings()
-	m.SettingsView.Focused = 3
+	m.SettingsView.Focused = views.SettingsClear
 	m.handleSettingsSelect()
 
 	if m.State != viewConfirm {
 		t.Fatalf("State = %v, want the confirmation", m.State)
 	}
 
-	out := m.viewConfirm()
+	out := screen(m)
 	if !strings.Contains(out, i18n.T("confirm_reset_title")) {
 		t.Error("the confirmation does not name what is about to happen")
 	}
@@ -81,11 +82,11 @@ func TestClearingUsesTheSingularCopyForOneConnection(t *testing.T) {
 func TestConfirmingClearsEveryConnection(t *testing.T) {
 	m := modelWithTunnels(t, "First", "Second")
 	m.openSettings()
-	m.SettingsView.Focused = 3
+	m.SettingsView.Focused = views.SettingsClear
 	m.handleSettingsSelect()
 	m.Cursor = 1
 
-	m.handleConfirmKey(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	m.handleKey(tea.KeyPressMsg{Code: 'y', Text: "y"})
 
 	if len(m.App.(*Local).Service.Config().Tunnels) != 0 {
 		t.Fatalf("Tunnels = %+v, want empty", m.App.(*Local).Service.Config().Tunnels)
@@ -118,10 +119,10 @@ func TestConfirmingClearsEveryConnection(t *testing.T) {
 func TestCancellingGoesBackToSettings(t *testing.T) {
 	m := modelWithTunnels(t, "First")
 	m.openSettings()
-	m.SettingsView.Focused = 3
+	m.SettingsView.Focused = views.SettingsClear
 	m.handleSettingsSelect()
 
-	m.handleConfirmKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
+	m.handleKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
 
 	if m.State != viewSettings {
 		t.Errorf("State = %v, want to land back on the settings panel", m.State)
@@ -134,7 +135,7 @@ func TestCancellingGoesBackToSettings(t *testing.T) {
 func TestClearingIsANoOpWithoutConnections(t *testing.T) {
 	m := modelWithTunnels(t)
 	m.openSettings()
-	m.SettingsView.Focused = 3
+	m.SettingsView.Focused = views.SettingsClear
 	m.handleSettingsSelect()
 
 	if m.State != viewSettings {

@@ -32,9 +32,9 @@ type Backend interface {
 	UpdateTunnel(ctx context.Context, id string, in TunnelInput) error
 	DeleteTunnel(ctx context.Context, id string) error
 	ClearTunnels(ctx context.Context) error
-	// StartTunnel reports installing when the provider is downloaded first;
-	// the tunnel starts once the download finishes.
-	StartTunnel(ctx context.Context, id string) (installing bool, err error)
+	// StartTunnel starts a tunnel, or downloads its provider first. Events
+	// says which, and how it goes.
+	StartTunnel(ctx context.Context, id string) error
 	StopTunnel(ctx context.Context, id string) error
 	Logs(ctx context.Context, id string) ([]string, error)
 	ProviderBinaries(ctx context.Context) ([]service.ProviderBinary, error)

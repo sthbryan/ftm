@@ -17,7 +17,7 @@ func pressEscape(m *Model) tea.Cmd {
 }
 
 func TestSubViewsReturnToTheListInsteadOfQuitting(t *testing.T) {
-	for _, state := range []viewState{viewLogs, viewSettings, viewDownloading} {
+	for _, state := range []viewState{viewLogs, viewSettings, viewKeys} {
 		for name, press := range map[string]func(*Model) tea.Cmd{"q": func(m *Model) tea.Cmd { return pressKey(m, "q") }, "esc": pressEscape} {
 			m := modelWithTunnel(t, "t1", "Foundry VTT")
 			m.State = state

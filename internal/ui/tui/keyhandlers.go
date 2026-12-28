@@ -21,8 +21,8 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleEditorKey(msg)
 	}
 
-	if m.State == viewConfirm {
-		return m.handleConfirmKey(msg)
+	if m.State == viewConfirm || m.State == viewKeys {
+		return m.handleModalKey(msg)
 	}
 
 	switch {
@@ -32,8 +32,8 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, m.Keys.Back):
 		return m.handleBack()
 
-	case key.Matches(msg, m.Keys.Help):
-		m.Help.ShowAll = !m.Help.ShowAll
+	case key.Matches(msg, m.Keys.Help) && m.State == viewList:
+		m.State = viewKeys
 		return m, nil
 	}
 
@@ -42,8 +42,6 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleListKey(msg)
 	case viewLogs:
 		return m.handleLogsKey(msg)
-	case viewDownloading:
-		return m.handleDownloadingKey(msg)
 	case viewSettings:
 		return m.handleSettingsKey(msg)
 	}
@@ -55,47 +53,22 @@ func (m *Model) handleQuit() (tea.Model, tea.Cmd) {
 	if m.State != viewList {
 		return m.handleBack()
 	}
+	// Tables another ftm holds stay open when this one goes.
+	if !m.App.Attached() && m.players("") > 0 {
+		m.ask(confirmQuit, "", "")
+		return m, nil
+	}
 	return m, tea.Quit
 }
 
 func (m *Model) handleBack() (tea.Model, tea.Cmd) {
-	if m.State == viewConfirm {
-		m.cancelConfirm()
-		return m, nil
-	}
-
 	if m.State == viewSettings {
 		m.saveSettings()
 	}
 	if m.State != viewList {
 		m.State = viewList
 		m.editingTunnelID = ""
-	}
-	return m, nil
-}
-
-func (m *Model) handleConfirmKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if key.Matches(msg, m.Keys.Back) {
-		m.cancelConfirm()
-		return m, nil
-	}
-
-	switch msg.String() {
-	case "y", "Y", "enter":
-		if m.pendingConfirm == confirmClearTunnels {
-			return m.confirmClearTunnels()
-		}
-		return m.confirmDelete()
-	case "n", "N", "q":
-		m.cancelConfirm()
-	}
-
-	return m, nil
-}
-
-func (m *Model) handleDownloadingKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if key.Matches(msg, m.Keys.Back) || key.Matches(msg, m.Keys.Quit) {
-		m.State = viewList
+		m.SettingsView = nil
 	}
 	return m, nil
 }

@@ -240,7 +240,7 @@ func TestAttachedTUIChangesReachTheWebView(t *testing.T) {
 		t.Fatalf("stopped = %v, want the connection stopped from the TUI", stopped)
 	}
 
-	m.pendingDeleteID = id
+	m.pendingID = id
 	m.confirmDelete()
 	if len(in.svc.Tunnels()) != 0 {
 		t.Fatal("the connection deleted in the TUI is still saved")

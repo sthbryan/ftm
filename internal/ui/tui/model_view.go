@@ -3,43 +3,26 @@ package tui
 import (
 	"context"
 
-	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/viewport"
 
-	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
-	"github.com/sthbryan/ftm/internal/ui/tui/ui"
 )
 
 // NewModel returns the TUI over b, subscribed to its events. Close ends the
 // subscription.
 func NewModel(app Backend) *Model {
-	h := help.New()
-	h.ShowAll = true
-
-	p := progress.New(
-		progress.WithColors(ui.ThemeDefault.Accent, ui.ThemeDefault.AccentMuted),
-		progress.WithWidth(40),
-		progress.WithoutPercentage(),
-	)
-
 	logViewport := viewport.New()
 	logViewport.SoftWrap = true
 
 	m := &Model{
 		App:         app,
 		Keys:        DefaultKeys,
-		Help:        h,
 		State:       viewList,
-		Cursor:      0,
 		LogViewport: logViewport,
-		ProgressBar: p,
-		Draft: TunnelDraft{
-			Provider: string(core.ProviderCloudflared),
-			Port:     "30000",
-		},
+		mouseX:      -1,
+		mouseY:      -1,
+		Draft:       newDraft(),
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -71,9 +54,17 @@ func (m *Model) refreshItems() {
 	if err != nil {
 		return
 	}
+	chosen, _ := m.selectedItem()
 	items := make([]list.Item, 0, len(tunnels))
-	for _, t := range tunnels {
+	for i, t := range tunnels {
 		items = append(items, t)
+		if t.Tunnel.ID == chosen.Tunnel.ID {
+			// A change made elsewhere may move the connection in the list.
+			m.Cursor = i
+		}
+		if t.Running {
+			delete(m.installs, t.Tunnel.ID)
+		}
 	}
 	m.Items = items
 	if m.Cursor >= len(m.Items) {
@@ -96,4 +87,13 @@ func (m *Model) selectedItem() (TunnelItem, bool) {
 	}
 	item, ok := m.Items[m.Cursor].(TunnelItem)
 	return item, ok
+}
+
+func (m *Model) itemByID(id string) (TunnelItem, bool) {
+	for _, item := range m.Items {
+		if ti, ok := item.(TunnelItem); ok && ti.Tunnel.ID == id {
+			return ti, true
+		}
+	}
+	return TunnelItem{}, false
 }
