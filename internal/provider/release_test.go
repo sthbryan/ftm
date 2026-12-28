@@ -113,27 +113,27 @@ func TestBundledPathFallsBackToLegacy(t *testing.T) {
 	current := filepath.Join(root, "new", "bin")
 	legacy := filepath.Join(root, "legacy", "bin")
 
-	if got, want := bundledPath(current, legacy, "bore"), filepath.Join(current, "bore"); got != want {
+	if got, want := bundledPath(current, legacy, "tunnelmole"), filepath.Join(current, "tunnelmole"); got != want {
 		t.Errorf("nothing installed: got %q, want %q", got, want)
 	}
 
 	if err := os.MkdirAll(legacy, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(legacy, "bore"), []byte("x"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(legacy, "tunnelmole"), []byte("x"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := bundledPath(current, legacy, "bore"), filepath.Join(legacy, "bore"); got != want {
+	if got, want := bundledPath(current, legacy, "tunnelmole"), filepath.Join(legacy, "tunnelmole"); got != want {
 		t.Errorf("legacy only: got %q, want %q", got, want)
 	}
 
 	if err := os.MkdirAll(current, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(current, "bore"), []byte("y"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(current, "tunnelmole"), []byte("y"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := bundledPath(current, legacy, "bore"), filepath.Join(current, "bore"); got != want {
+	if got, want := bundledPath(current, legacy, "tunnelmole"), filepath.Join(current, "tunnelmole"); got != want {
 		t.Errorf("both: got %q, want %q", got, want)
 	}
 }
@@ -149,13 +149,13 @@ func TestMigrateBinDir(t *testing.T) {
 	if err := os.MkdirAll(current, 0755); err != nil {
 		t.Fatal(err)
 	}
-	for name, body := range map[string]string{"cloudflared": "old-cf", "bore": "old-bore"} {
+	for name, body := range map[string]string{"cloudflared": "old-cf", "tunnelmole": "old-tmole"} {
 		if err := os.WriteFile(filepath.Join(legacy, name), []byte(body), 0755); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// A newer copy already in place must win.
-	if err := os.WriteFile(filepath.Join(current, "bore"), []byte("new-bore"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(current, "tunnelmole"), []byte("new-tmole"), 0755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -169,8 +169,8 @@ func TestMigrateBinDir(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(legacy, "cloudflared")); !os.IsNotExist(err) {
 		t.Error("cloudflared is still in the legacy dir")
 	}
-	if data, _ := os.ReadFile(filepath.Join(current, "bore")); string(data) != "new-bore" {
-		t.Errorf("bore was overwritten: %q", data)
+	if data, _ := os.ReadFile(filepath.Join(current, "tunnelmole")); string(data) != "new-tmole" {
+		t.Errorf("tunnelmole was overwritten: %q", data)
 	}
 
 	if err := migrateBinDir(filepath.Join(root, "missing"), current); err != nil {

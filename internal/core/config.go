@@ -11,7 +11,7 @@ const (
 	NotificationGranted  = "granted"
 	NotificationRejected = "rejected"
 
-	ConfigVersion = 4
+	ConfigVersion = 5
 
 	LanguageAuto = "auto"
 )
@@ -68,6 +68,17 @@ func (c *Config) migrate() bool {
 
 	if c.Version < 4 {
 		c.Onboarded = len(c.Tunnels) > 0
+		changed = true
+	}
+
+	// bore is no longer a provider: its public server went away. Its links were
+	// new on every start, so moving a connection to the default loses nothing.
+	if c.Version < 5 {
+		for i := range c.Tunnels {
+			if c.Tunnels[i].Provider == "bore" {
+				c.Tunnels[i].Provider = ProviderCloudflared
+			}
+		}
 		changed = true
 	}
 

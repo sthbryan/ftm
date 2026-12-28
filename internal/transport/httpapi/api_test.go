@@ -568,7 +568,7 @@ func TestErrorsAreJSONWithCodeAndMessage(t *testing.T) {
 		{http.MethodDelete, "/api/status", "", http.StatusMethodNotAllowed, "method_not_allowed"},
 		{http.MethodPost, "/api/tunnels", `{"name":`, http.StatusBadRequest, "bad_request"},
 		{http.MethodPost, "/api/tunnels", `{"name":"x"}`, http.StatusBadRequest, "missing_fields"},
-		{http.MethodPost, "/api/tunnels", `{"name":"x","provider":"bore","localPort":70000}`, http.StatusBadRequest, "invalid_port"},
+		{http.MethodPost, "/api/tunnels", `{"name":"x","provider":"tunnelmole","localPort":70000}`, http.StatusBadRequest, "invalid_port"},
 		{http.MethodGet, "/api/tunnels/nope", "", http.StatusNotFound, "tunnel_not_found"},
 		{http.MethodPatch, "/api/settings", `{"language":"klingon"}`, http.StatusBadRequest, "unsupported_language"},
 		{http.MethodPost, "/api/update", `{}`, http.StatusBadRequest, "no_update"},
@@ -591,11 +591,11 @@ func TestErrorsAreJSONWithCodeAndMessage(t *testing.T) {
 func TestTunnelRoutesKeepTheirShapes(t *testing.T) {
 	s := newTestServer(t, newFakeSupervisor(), core.DefaultConfig())
 
-	rec := call(t, s, http.MethodPost, "/api/tunnels", `{"name":"Table","provider":"bore","extra":"ignored"}`)
+	rec := call(t, s, http.MethodPost, "/api/tunnels", `{"name":"Table","provider":"tunnelmole","extra":"ignored"}`)
 	wantStatus(t, rec, http.StatusOK)
 	var created map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &created)
-	for key, want := range map[string]any{"type": "tunnel_state", "name": "Table", "provider": "bore", "port": 30000.0, "state": "need_installing", "publicUrl": "", "errorMessage": "", "expiresAt": 0.0, "startedAt": 0.0} {
+	for key, want := range map[string]any{"type": "tunnel_state", "name": "Table", "provider": "tunnelmole", "port": 30000.0, "state": "need_installing", "publicUrl": "", "errorMessage": "", "expiresAt": 0.0, "startedAt": 0.0} {
 		if created[key] != want {
 			t.Errorf("created[%q] = %v, want %v", key, created[key], want)
 		}

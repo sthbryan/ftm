@@ -15,7 +15,6 @@ import (
 // versionPattern matches the first dotted version in a --version banner:
 //
 //	cloudflared version 2025.8.1 (built 2025-08-13-1219 UTC)
-//	bore-cli 0.6.0
 //	Pinggy CLI version: 0.6.7
 //	2.4.0                                 (tmole)
 var versionPattern = regexp.MustCompile(`\bv?(\d+\.\d+(?:\.\d+){0,2})\b`)

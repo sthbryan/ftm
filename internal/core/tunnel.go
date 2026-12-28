@@ -8,7 +8,6 @@ const (
 	ProviderLocalhostRun Provider = "localhostrun"
 	ProviderServeo       Provider = "serveo"
 	ProviderPinggy       Provider = "pinggy"
-	ProviderBore         Provider = "bore"
 )
 
 func AllProviders() []Provider {
@@ -18,7 +17,6 @@ func AllProviders() []Provider {
 		ProviderLocalhostRun,
 		ProviderServeo,
 		ProviderPinggy,
-		ProviderBore,
 	}
 }
 

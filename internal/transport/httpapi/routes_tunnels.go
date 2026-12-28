@@ -22,7 +22,7 @@ type tunnelIDInput struct {
 type tunnelBody struct {
 	_         struct{} `json:"-" additionalProperties:"true"`
 	Name      string   `json:"name" required:"false"`
-	Provider  string   `json:"provider" required:"false" doc:"cloudflared, tunnelmole, localhostrun, serveo, pinggy or bore"`
+	Provider  string   `json:"provider" required:"false" doc:"cloudflared, tunnelmole, localhostrun, serveo or pinggy"`
 	LocalPort int      `json:"localPort" required:"false" doc:"Port Foundry listens on"`
 	Engraving int      `json:"engraving" required:"false" minimum:"0" doc:"Which drawing the connection wears; 0 is the one its name gives"`
 }

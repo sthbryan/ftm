@@ -10,12 +10,11 @@ func TestParseVersion(t *testing.T) {
 	}{
 		{"cloudflared", "cloudflared version 2025.8.1 (built 2025-08-13-1219 UTC)\n", "2025.8.1"},
 		{"cloudflared old", "cloudflared version 2024.6.1 (built 2024-06-12-0905 UTC)", "2024.6.1"},
-		{"bore", "bore-cli 0.6.0\n", "0.6.0"},
 		{"pinggy", "Pinggy CLI version: 0.6.7\n", "0.6.7"},
 		{"tmole", "2.4.0\n", "2.4.0"},
 		{"v prefix", "tool v1.2.3", "1.2.3"},
 		{"two segments", "tool 1.2", "1.2"},
-		{"ansi", "\x1b[1mbore-cli 0.5.3\x1b[0m", "0.5.3"},
+		{"ansi", "\x1b[1mpinggy 0.5.3\x1b[0m", "0.5.3"},
 		{"banner on a later line", "Welcome\nPinggy CLI version: 0.6.7", "0.6.7"},
 		{"no version", "usage: tool [flags]", ""},
 		{"empty", "", ""},

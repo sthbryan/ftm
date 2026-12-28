@@ -137,13 +137,13 @@ func TestInstallFailureIsPublishedAfterProgress(t *testing.T) {
 	ch, cancel := bus.Subscribe()
 	defer cancel()
 
-	progress, finish := m.progressSink("bore")
+	progress, finish := m.progressSink("tunnelmole")
 	progress <- provider.DownloadProgress{Percent: 10}
 	finish(errors.New("checksum mismatch"))
 
 	first := (<-ch).(events.InstallProgress)
-	if first.Provider != "bore" || first.Percent != 10 {
-		t.Fatalf("first = %+v, want bore at 10%%", first)
+	if first.Provider != "tunnelmole" || first.Percent != 10 {
+		t.Fatalf("first = %+v, want tunnelmole at 10%%", first)
 	}
 	last := (<-ch).(events.InstallProgress)
 	if last.Err != "checksum mismatch" {

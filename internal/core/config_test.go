@@ -112,6 +112,23 @@ func TestMigrateDerivesOnboardedFromExistingTunnels(t *testing.T) {
 	}
 }
 
+func TestMigrateMovesBoreConnectionsToCloudflare(t *testing.T) {
+	cfg, changed, err := Parse([]byte(`version: 4
+tunnels:
+  - {id: a, name: A, provider: bore, local_port: 30000}
+  - {id: b, name: B, provider: pinggy, local_port: 30001}
+`))
+	if err != nil || !changed {
+		t.Fatalf("Parse = changed %v, %v; want true, nil", changed, err)
+	}
+	if got := cfg.Tunnels[0]; got.Provider != ProviderCloudflared || got.Name != "A" || got.LocalPort != 30000 {
+		t.Errorf("bore connection = %+v, want it on Cloudflare with the rest kept", got)
+	}
+	if got := cfg.Tunnels[1].Provider; got != ProviderPinggy {
+		t.Errorf("other connection moved to %q", got)
+	}
+}
+
 func TestMigrateLeavesOnboardedAloneOnCurrentConfigs(t *testing.T) {
 	cfg := &Config{Version: ConfigVersion, Onboarded: false, Tunnels: []TunnelConfig{{ID: "a"}}}
 	cfg.migrate()

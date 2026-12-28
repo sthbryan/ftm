@@ -8,7 +8,7 @@ import (
 )
 
 func TestCrashReportsWhatTheProviderPrinted(t *testing.T) {
-	script := `echo "Error: could not connect to bore.pub:7835"
+	script := `echo "Error: could not connect to relay.example:7835"
 echo "Caused by:"
 echo "    timed out"
 exit 1`
@@ -22,7 +22,7 @@ exit 1`
 
 	status := waitForState(t, updates, core.TunnelStateError)
 
-	if !strings.Contains(status.ErrorMessage, "could not connect to bore.pub:7835") {
+	if !strings.Contains(status.ErrorMessage, "could not connect to relay.example:7835") {
 		t.Errorf("ErrorMessage = %q, want the reason the provider printed", status.ErrorMessage)
 	}
 	if !strings.Contains(status.ErrorMessage, "timed out") {
@@ -37,15 +37,15 @@ func TestFailureReason(t *testing.T) {
 		want  string
 	}{
 		{
-			name: "bore reports the cause on the lines after the error",
+			name: "the cause comes on the lines after the error",
 			lines: []string{
-				"2026-08-03T20:11:02Z  INFO bore_cli::client: connecting to server",
-				"Error: could not connect to bore.pub:7835",
+				"2026-08-03T20:11:02Z  INFO tunnel::client: connecting to server",
+				"Error: could not connect to relay.example:7835",
 				"",
 				"Caused by:",
 				"    timed out",
 			},
-			want: "Error: could not connect to bore.pub:7835 Caused by: timed out",
+			want: "Error: could not connect to relay.example:7835 Caused by: timed out",
 		},
 		{
 			name: "the last error line wins over earlier noise",

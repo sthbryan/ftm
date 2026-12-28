@@ -574,7 +574,7 @@ export interface components {
              */
             localPort?: number;
             name?: string;
-            /** @description cloudflared, tunnelmole, localhostrun, serveo, pinggy or bore */
+            /** @description cloudflared, tunnelmole, localhostrun, serveo or pinggy */
             provider?: string;
         } & {
             [key: string]: unknown;

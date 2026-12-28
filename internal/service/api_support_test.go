@@ -71,8 +71,8 @@ func (s statusFake) GetLogs(id string) []string { return s.logs[id] }
 
 func TestTunnelViewsMergeLiveStatus(t *testing.T) {
 	f := newFixture(t, cfgWith(
-		core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderBore, LocalPort: 30000},
-		core.TunnelConfig{ID: "b", Name: "B", Provider: core.ProviderBore, LocalPort: 30001},
+		core.TunnelConfig{ID: "a", Name: "A", Provider: core.ProviderTunnelmole, LocalPort: 30000},
+		core.TunnelConfig{ID: "b", Name: "B", Provider: core.ProviderTunnelmole, LocalPort: 30001},
 	))
 	sup := statusFake{
 		fakeSupervisor: f.sup,
@@ -150,7 +150,7 @@ func TestProviderUpdateNoticeIsPublishedOncePerVersion(t *testing.T) {
 	f := newFixture(t, nil)
 	sup := &binaryFake{fakeSupervisor: f.sup, report: []core.ProviderBinary{
 		{ID: core.ProviderCloudflared, Version: "2024.6.1", Latest: "2026.11.0", HasUpdate: true, Updatable: true, Source: core.SourceBundled},
-		{ID: core.ProviderBore, Version: "0.6.0", Latest: "0.6.0", Source: core.SourceBundled},
+		{ID: core.ProviderTunnelmole, Version: "0.6.0", Latest: "0.6.0", Source: core.SourceBundled},
 	}}
 	f.svc.sup = sup
 	ctx := context.Background()
@@ -178,15 +178,15 @@ func TestUpdateProviderChecksThenReportsTheOutcome(t *testing.T) {
 	f := newFixture(t, nil)
 	sup := &binaryFake{fakeSupervisor: f.sup, updated: make(chan core.Provider, 1), report: []core.ProviderBinary{
 		{ID: core.ProviderServeo, Source: core.SourceSystem},
-		{ID: core.ProviderBore, Source: core.SourcePath},
+		{ID: core.ProviderTunnelmole, Source: core.SourcePath},
 	}}
 	f.svc.sup = sup
 	ctx := context.Background()
 
 	for id, want := range map[core.Provider]error{
-		"nope":              ErrUnknownProvider,
-		core.ProviderServeo: ErrNotUpdatable,
-		core.ProviderBore:   ErrExternalBinary,
+		"nope":                  ErrUnknownProvider,
+		core.ProviderServeo:     ErrNotUpdatable,
+		core.ProviderTunnelmole: ErrExternalBinary,
 	} {
 		if err := f.svc.UpdateProvider(ctx, id); !errors.Is(err, want) {
 			t.Errorf("UpdateProvider(%s) = %v, want %v", id, err, want)

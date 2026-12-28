@@ -16,7 +16,7 @@ import (
 // one to the code.
 var dynamicKeyFamilies = map[string][]string{
 	// ConnectionPage provider options; the ids /api/providers returns.
-	"provider_note_": {"cloudflared", "tunnelmole", "localhostrun", "serveo", "pinggy", "bore"},
+	"provider_note_": {"cloudflared", "tunnelmole", "localhostrun", "serveo", "pinggy"},
 	"lang_":          {LangEN, LangES, LangPT}, // SettingsPage language picker
 	// SettingsPage provider rows; process.BinarySource ("none" is skipped there).
 	"providers_source_": {"bundled", "path", "system", "none"},

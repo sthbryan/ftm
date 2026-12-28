@@ -194,7 +194,7 @@ func TestEmptyStateFillsTheTerminal(t *testing.T) {
 func TestEveryRowUsesTheSameColumns(t *testing.T) {
 	items := []TunnelViewData{
 		{Name: "Foundry VTT (Default)", Provider: "cloudflared", LocalPort: 30000, StatusState: 6},
-		{Name: "Mesa", Provider: "bore", LocalPort: 30001, StatusState: 6},
+		{Name: "Mesa", Provider: "tunnelmole", LocalPort: 30001, StatusState: 6},
 		{Name: "Sesión uno", Provider: "localtunnel", LocalPort: 30002, StatusState: 6},
 	}
 

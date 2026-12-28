@@ -34,7 +34,7 @@ ftm opens the way in for you. Pick a provider, tell it Foundry's port, send the 
 
 ## What it does
 
-- **Opens a public link to Foundry** through Cloudflare, Pinggy, Tunnelmole, Bore, localhost.run or Serveo. No port forwarding, no account needed for most of them.
+- **Opens a public link to Foundry** through Cloudflare, Pinggy, Tunnelmole, localhost.run or Serveo. No port forwarding, no account needed for most of them.
 - **Finds Foundry for you.** ftm checks the usual ports, reads the world and system Foundry is running, and fills in the port.
 - **Shows the table.** Each player who connects through the link lights a ring, so you see who is in without asking in chat.
 - **Warns you early.** A notice when a link drops, and before a time-limited link closes.
@@ -188,9 +188,8 @@ Run `ftm <command> --help` for the details. The old flags (`-web`, `-server`, `-
 | Provider | Time limit | Needs |
 |---|---|---|
 | **Cloudflare** | None, new link each time | `cloudflared`, downloaded for you |
-| **Pinggy** | 60 minutes on the free plan | `ssh` |
+| **Pinggy** | 60 minutes on the free plan | `pinggy`, downloaded for you |
 | **Tunnelmole** | None | `tunnelmole`, downloaded for you |
-| **Bore** | None | `bore`, downloaded for you |
 | **localhost.run** | None | `ssh` |
 | **Serveo** | None | `ssh` |
 
