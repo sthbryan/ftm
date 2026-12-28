@@ -22,12 +22,24 @@ type Options struct {
 }
 
 type Proxy struct {
-	listener net.Listener
-	server   *http.Server
-	counter  *counter
-	port     int
-	onNew    func()
+	listener  net.Listener
+	server    *http.Server
+	transport *http.Transport
+	counter   *counter
+	port      int
+	onNew     func()
 }
+
+const (
+	// maxIdleUpstream is how many connections to Foundry are kept for the next
+	// request. Go keeps two by default, so a world loading for a few players
+	// opened a new one for up to half of its files.
+	maxIdleUpstream = 100
+	// idleUpstreamTimeout is under the five seconds after which Node, and so
+	// Foundry, closes an idle connection. Reusing one as it closes would fail
+	// the player's request.
+	idleUpstreamTimeout = 4 * time.Second
+)
 
 func Start(targetPort int, opts Options) (*Proxy, error) {
 	target, err := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", targetPort))
@@ -46,17 +58,25 @@ func Start(targetPort int, opts Options) (*Proxy, error) {
 	transport.Proxy = nil
 	foundry := &upstream{port: targetPort}
 	transport.DialContext = foundry.dial
+	transport.MaxIdleConns = maxIdleUpstream
+	transport.MaxIdleConnsPerHost = maxIdleUpstream
+	transport.IdleConnTimeout = idleUpstreamTimeout
 	reverse.Transport = transport
-	reverse.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
-		foundry.forget()
+	reverse.BufferPool = copyBuffers
+	reverse.ErrorHandler = func(w http.ResponseWriter, r *http.Request, _ error) {
+		// A player who left cancels the request; Foundry is still there.
+		if r.Context().Err() == nil {
+			foundry.forget()
+		}
 		w.WriteHeader(http.StatusBadGateway)
 	}
 
 	p := &Proxy{
-		listener: listener,
-		counter:  c,
-		port:     listener.Addr().(*net.TCPAddr).Port,
-		onNew:    opts.OnNewVisitor,
+		listener:  listener,
+		transport: transport,
+		counter:   c,
+		port:      listener.Addr().(*net.TCPAddr).Port,
+		onNew:     opts.OnNewVisitor,
 	}
 	p.server = &http.Server{
 		Handler:           p.handler(reverse),
@@ -92,7 +112,9 @@ func (p *Proxy) Stats() Stats {
 }
 
 func (p *Proxy) Close() error {
-	return p.server.Close()
+	err := p.server.Close()
+	p.transport.CloseIdleConnections()
+	return err
 }
 
 func isUpgrade(r *http.Request) bool {

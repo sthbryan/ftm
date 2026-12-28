@@ -205,3 +205,67 @@ func TestVisitorsExpireAfterTheWindow(t *testing.T) {
 		t.Errorf("Visitors = %d, want 1", got)
 	}
 }
+
+// Players load a world's files in parallel; the connections to Foundry opened
+// for one batch must serve the next.
+func TestProxyReusesConnectionsToFoundry(t *testing.T) {
+	const parallel, batches = 12, 10
+
+	var opened atomic.Int64
+	arrived := make(chan struct{}, parallel)
+	proceed := make(chan struct{})
+	origin := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/status" {
+			return
+		}
+		arrived <- struct{}{}
+		<-proceed
+		_, _ = io.WriteString(w, "map")
+	}))
+	origin.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			opened.Add(1)
+		}
+	}
+	origin.Start()
+	t.Cleanup(origin.Close)
+
+	p, err := Start(origin.Listener.Addr().(*net.TCPAddr).Port, Options{Window: time.Minute})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	t.Cleanup(func() { _ = p.Close() })
+
+	client := &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: parallel}}
+	t.Cleanup(client.CloseIdleConnections)
+	for range batches {
+		done := make(chan error, parallel)
+		for range parallel {
+			go func() {
+				resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/map.webp", p.Port()))
+				if err == nil {
+					_, err = io.Copy(io.Discard, resp.Body)
+					_ = resp.Body.Close()
+				}
+				done <- err
+			}()
+		}
+		for range parallel {
+			<-arrived
+		}
+		for range parallel {
+			proceed <- struct{}{}
+		}
+		for range parallel {
+			if err := <-done; err != nil {
+				t.Fatalf("get: %v", err)
+			}
+		}
+	}
+
+	// A connection still on its way back to the pool can cost a new one, so
+	// this only rules out opening most of them again for every batch.
+	if n := opened.Load(); n > 3*parallel {
+		t.Errorf("%d connections for %d batches of %d requests", n, batches, parallel)
+	}
+}

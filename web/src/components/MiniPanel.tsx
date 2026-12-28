@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { HoldButton } from '@zovaris/sephiro/hold-button';
 import { dragRegion } from '@/lib/desktop';
 import { momentOf } from '@/lib/ritual';
-import { now, useClock } from '@/lib/stores/clock';
+import { useClock, useNow } from '@/lib/stores/clock';
 import { watchFoundry, watchPort } from '@/lib/stores/foundry';
 import { t } from '@/lib/stores/i18n';
 import { playersOf } from '@/lib/stores/players';
@@ -46,7 +46,11 @@ function Panel({ tunnel }: { tunnel: Tunnel }) {
   const players = playersOf(tunnel);
   const moment = momentOf(tunnel, players);
   const open = moment === 'invite' || moment === 'session';
-  const elapsed = open && tunnel.startedAt ? formatElapsed(now.value - tunnel.startedAt) : '';
+  const { startedAt } = tunnel;
+  const elapsed = useNow(
+    (time) => (open && startedAt ? formatElapsed(time - startedAt) : ''),
+    [open, startedAt],
+  );
 
   // Once it closes, the window says how long the table was open.
   const last = useRef('');

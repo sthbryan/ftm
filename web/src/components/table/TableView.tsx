@@ -7,7 +7,7 @@ import { HOLE, HOLE_QR } from '@/lib/engraving';
 import { pipApi, statusApi } from '@/lib/api';
 import { expiryLevel, foundryCheck, momentOf, type Moment } from '@/lib/ritual';
 import { unlockSound } from '@/lib/sound';
-import { now, useClock } from '@/lib/stores/clock';
+import { useClock, useNow } from '@/lib/stores/clock';
 import {
   busyPorts,
   checkFoundry,
@@ -140,8 +140,10 @@ export function TableView({ tunnel }: { tunnel: Tunnel }) {
   const everLive = useRef(false);
   if (tunnelsConnected.value) everLive.current = true;
   const stale = open && everLive.current && !tunnelsConnected.value;
-  const elapsed = useRef(0);
-  if (!stale) elapsed.current = tunnel.startedAt ? now.value - tunnel.startedAt : 0;
+  const { startedAt } = tunnel;
+  const clock = useNow((time) => formatElapsed(startedAt ? time - startedAt : 0), [startedAt]);
+  const elapsed = useRef(clock);
+  if (!stale) elapsed.current = clock;
 
   const problem = moment === 'ready' ? foundryProblem(tunnel) : null;
   const hint = moment === 'failed' ? providerErrorHint(tunnel.errorMessage) : null;
@@ -368,11 +370,13 @@ function About({
   tunnel: Tunnel;
   moment: Moment;
   stale: boolean;
-  elapsed: number;
+  /** Already written as `h:mm`. */
+  elapsed: string;
   hint: string | null;
 }) {
-  const soon = tunnel.expiresAt ? expiryLevel(tunnel.expiresAt - now.value) === 'soon' : false;
-  const until = tunnel.expiresAt ? <p data-soon={soon ? '' : undefined}>{untilLabel(tunnel.expiresAt)}</p> : null;
+  const { expiresAt } = tunnel;
+  const soon = useNow((time) => Boolean(expiresAt) && expiryLevel((expiresAt ?? 0) - time) === 'soon', [expiresAt]);
+  const until = expiresAt ? <p data-soon={soon ? '' : undefined}>{untilLabel(expiresAt)}</p> : null;
 
   if (moment === 'opening' && isInstallingState(tunnel.state)) {
     return <p class="ftm-table__say">{t('hero_installing', { 0: providerLabel(tunnel.provider) })}</p>;
@@ -399,7 +403,7 @@ function About({
       <div>
         <p class="ftm-table__clock">
           <span class="sr-only">{t('session_time')} </span>
-          {formatElapsed(elapsed)}
+          {elapsed}
         </p>
         {stale ? (
           <p role="status">{t('connection_lost')}</p>

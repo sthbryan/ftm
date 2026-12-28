@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { signal, type Signal } from '@preact/signals';
 import { api } from '@/lib/api/client';
 
 /**
@@ -88,24 +88,37 @@ export function keepThroughOneMiss(previous: FoundryWorld[], next: FoundryWorld[
   return { worlds: kept, missed: stillMissing };
 }
 
+const MINUTE_MS = 60_000;
+
+/** Uptime reads in whole minutes after the first one; its seconds only make every answer look new. */
+function steadyUptime(world: FoundryWorld): FoundryWorld {
+  const { uptimeMs } = world;
+  return uptimeMs && uptimeMs >= MINUTE_MS ? { ...world, uptimeMs: uptimeMs - (uptimeMs % MINUTE_MS) } : world;
+}
+
+/** Sets a list only when it differs, so a check that found nothing new renders nothing. */
+function update<T>(list: Signal<T>, next: T): void {
+  if (JSON.stringify(list.peek()) !== JSON.stringify(next)) list.value = next;
+}
+
 export async function checkFoundry(port: number | undefined = watchedPort): Promise<void> {
   checkingPorts.value = true;
   try {
     const searchParams = port ? { port } : undefined;
     const data = await api.get('detect-port', { searchParams, retry: 0 }).json<DetectAnswer>();
-    const kept = keepThroughOneMiss(foundryWorlds.peek(), data.worlds ?? [], missedOnce);
+    const kept = keepThroughOneMiss(foundryWorlds.peek(), (data.worlds ?? []).map(steadyUptime), missedOnce);
     missedOnce = kept.missed;
-    busyPorts.value = data.ports ?? [];
-    foundryPorts.value = kept.worlds.map((world) => world.port);
-    scannedPorts.value = data.scanned ?? [];
-    foundryWorlds.value = kept.worlds;
+    update(busyPorts, data.ports ?? []);
+    update(foundryPorts, kept.worlds.map((world) => world.port));
+    update(scannedPorts, data.scanned ?? []);
+    update(foundryWorlds, kept.worlds);
   } catch {
     const kept = keepThroughOneMiss(foundryWorlds.peek(), [], missedOnce);
     missedOnce = kept.missed;
-    busyPorts.value = null;
-    foundryPorts.value = kept.worlds.length > 0 ? kept.worlds.map((world) => world.port) : null;
-    scannedPorts.value = [];
-    foundryWorlds.value = kept.worlds;
+    update(busyPorts, null);
+    update(foundryPorts, kept.worlds.length > 0 ? kept.worlds.map((world) => world.port) : null);
+    update(scannedPorts, []);
+    update(foundryWorlds, kept.worlds);
   } finally {
     checkingPorts.value = false;
   }
