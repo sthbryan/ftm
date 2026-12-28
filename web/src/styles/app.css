@@ -3,6 +3,7 @@
 @import "./fonts.css";
 @import "./sephiro.css";
 @import "./table.css";
+@import "./settings.css";
 
 @theme {
   --font-sans: "Sofia Sans", system-ui, sans-serif;
