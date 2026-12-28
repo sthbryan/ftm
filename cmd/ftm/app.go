@@ -91,27 +91,14 @@ func newApp(background bool) (*App, error) {
 		if !app.shouldUseNativeNotifications() {
 			return
 		}
-		if mins == 0 {
-			notify.NotifyTunnelExpired(name)
-		} else {
-			notify.NotifyTunnelExpiring(name, mins)
-		}
+		notify.NotifyExpiration(name, mins)
 	})
 
 	app.Manager.SetNotificationHandler(func(status core.TunnelStatus) {
 		if !app.shouldUseNativeNotifications() {
 			return
 		}
-		switch status.State {
-		case core.TunnelStateOnline:
-			notify.NotifyTunnelOnline(status.Name, status.PublicURL)
-		case core.TunnelStateError:
-			notify.NotifyTunnelError(status.Name, status.ErrorMessage)
-		case core.TunnelStateTimeout:
-			notify.NotifyTunnelTimeout(status.Name)
-		case core.TunnelStateStopping:
-			notify.NotifyTunnelStopped(status.Name)
-		}
+		notify.NotifyTunnel(status)
 	})
 
 	app.Manager.SetVisitorHandler(func(status core.TunnelStatus) {

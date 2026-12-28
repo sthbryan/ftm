@@ -1,10 +1,10 @@
 package notify
 
 import (
-	"fmt"
 	"log"
 	"sync"
 
+	"github.com/sthbryan/ftm/internal/core"
 	"github.com/sthbryan/ftm/internal/i18n"
 )
 
@@ -54,6 +54,7 @@ var (
 	available            bool
 	soundEnabled         bool
 	notificationsEnabled bool
+	pageSounds           func() bool
 	mu                   sync.RWMutex
 )
 
@@ -137,41 +138,61 @@ func PlaySound(t SoundType) error {
 	return nil
 }
 
-func NotifyTunnelOnline(name, url string) {
-	_ = Notify("Tunnel Active", fmt.Sprintf("%s - %s", name, url))
-	_ = PlaySound(SoundSuccess)
-}
+// NotifyTunnel says what happened to a table, in the words the dashboard uses.
+func NotifyTunnel(status core.TunnelStatus) {
+	name := status.Name
+	switch {
+	case status.Dropped:
+		send(SoundError, i18n.T("notify_title_dropped"), i18n.TF("notify_tunnel_dropped", name))
+		return
+	case status.Moved:
+		send(SoundWarning, i18n.T("notify_title_moved"), i18n.TF("notify_tunnel_moved", name, status.PublicURL))
+		return
+	}
 
-func NotifyTunnelError(name, errMsg string) {
-	_ = Notify("Tunnel Error", fmt.Sprintf("%s: %s", name, errMsg))
-	_ = PlaySound(SoundError)
-}
-
-func NotifyTunnelTimeout(name string) {
-	_ = Notify("Tunnel Timeout", fmt.Sprintf("%s could not connect", name))
-	_ = PlaySound(SoundError)
-}
-
-func NotifyTunnelStopped(name string) {
-	_ = Notify("Tunnel Stopped", fmt.Sprintf("%s has been stopped", name))
-	_ = PlaySound(SoundInfo)
+	switch status.State {
+	case core.TunnelStateOnline:
+		send(SoundSuccess, i18n.T("notify_title_open"), i18n.TF("notify_tunnel_active", name, status.PublicURL))
+	case core.TunnelStateError:
+		send(SoundError, i18n.T("notify_title_error"), i18n.TF("notify_tunnel_error", name))
+	case core.TunnelStateTimeout:
+		send(SoundError, i18n.T("notify_title_error"), i18n.TF("notify_tunnel_timeout", name))
+	case core.TunnelStateStopping:
+		send(SoundInfo, i18n.T("notify_title_closed"), i18n.TF("notify_tunnel_stopped", name))
+	}
 }
 
 func NotifyNewVisitor(name string, visitors int) {
 	_ = Notify(i18n.T("notify_visitor_title"), i18n.TF("notify_visitor_body", name, visitors))
 }
 
-func NotifyTunnelExpiring(name string, minutes int) {
-	if minutes == 1 {
-		_ = Notify("Last Minute!", fmt.Sprintf("%s: 1 minute remaining", name))
-		_ = PlaySound(SoundAlert)
-	} else {
-		_ = Notify("Tunnel Expiring", fmt.Sprintf("%s: %d minutes remaining", name, minutes))
-		_ = PlaySound(SoundWarning)
+// NotifyExpiration warns that a link is about to close, or closed when no
+// minutes are left.
+func NotifyExpiration(name string, minutes int) {
+	switch minutes {
+	case 0:
+		send(SoundError, i18n.T("tunnel_expired"), i18n.TF("notify_tunnel_expired", name))
+	case 1:
+		send(SoundAlert, i18n.T("tunnel_expiring"), i18n.TF("notify_tunnel_expiring_one", name))
+	default:
+		send(SoundWarning, i18n.T("tunnel_expiring"), i18n.TF("notify_tunnel_expiring", name, minutes))
 	}
 }
 
-func NotifyTunnelExpired(name string) {
-	_ = Notify("Tunnel Expired", fmt.Sprintf("%s session has ended", name))
-	_ = PlaySound(SoundError)
+func send(sound SoundType, title, body string) {
+	_ = Notify(title, body)
+	mu.RLock()
+	silent := pageSounds != nil && pageSounds()
+	mu.RUnlock()
+	if !silent {
+		_ = PlaySound(sound)
+	}
+}
+
+// LeaveSoundsToPage keeps notices silent while playing says that an open
+// dashboard is making the same sound.
+func LeaveSoundsToPage(playing func() bool) {
+	mu.Lock()
+	pageSounds = playing
+	mu.Unlock()
 }

@@ -55,8 +55,12 @@ type TunnelStatus struct {
 	LogLines       []string
 	Visitors       int
 	ActiveSessions int
-	ExpiresAt      int64
-	StartedAt      int64
+	// Dropped says the link closed by itself after being up.
+	Dropped bool
+	// Moved says the provider just replaced the address of an open link.
+	Moved     bool
+	ExpiresAt int64
+	StartedAt int64
 }
 
 func (tc *TunnelConfig) Status() TunnelStatus {

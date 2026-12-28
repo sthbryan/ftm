@@ -3,6 +3,7 @@ import { settingsApi, type Settings } from '@/lib/api';
 import { toast, type ToastType } from './toast';
 import { t } from './i18n';
 import { cue, soundOn } from '@/lib/sound';
+import { isDesktop } from '@/lib/desktop';
 
 type NotificationStatus = 'pending' | 'granted' | 'rejected';
 type NotificationChannel = 'toast' | 'os';
@@ -58,9 +59,8 @@ export async function syncNotificationSettings(): Promise<void> {
 export async function requestNotificationPermission(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
-  const isWails = Boolean((window as { wails?: unknown }).wails);
-
-  if (!('Notification' in window) || isWails) {
+  // The desktop app sends its own notices to the system.
+  if (!('Notification' in window) || isDesktop) {
     try {
       applyNotificationSettings(await settingsApi.update({ notifications_enabled: 'granted' }));
       return true;
@@ -95,6 +95,7 @@ function notify(title: string, body: string, type: ToastType = 'info'): void {
 
   if (
     notificationStatus.value === 'granted' &&
+    !isDesktop &&
     typeof window !== 'undefined' &&
     'Notification' in window &&
     Notification.permission === 'granted'
@@ -119,6 +120,7 @@ export function renderNotificationEvent(event: NotificationEvent): void {
   if (
     channel === 'os' &&
     notificationStatus.value === 'granted' &&
+    !isDesktop &&
     typeof window !== 'undefined' &&
     'Notification' in window &&
     Notification.permission === 'granted'
@@ -127,8 +129,9 @@ export function renderNotificationEvent(event: NotificationEvent): void {
     return;
   }
 
-  // The table on screen already shows what just happened to it.
-  if (['/', '/mini'].includes(window.location.pathname)) return;
+  // The table on screen already shows what just happened to it. A warning is a
+  // new address in the same place, which is easy to miss.
+  if (toastType !== 'warning' && ['/', '/mini'].includes(window.location.pathname)) return;
   toast.show(body, toastType);
 }
 
