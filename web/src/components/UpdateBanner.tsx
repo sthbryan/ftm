@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { Card } from '@zovaris/sephiro/card';
-import { Link } from '@zovaris/sephiro/link';
-import { Notice } from '@zovaris/sephiro/notice';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { Card } from '@sthlabs/sephiro-preact/card';
+import { Link } from '@sthlabs/sephiro-preact/link';
+import { Notice } from '@sthlabs/sephiro-preact/notice';
 import { ArrowCircleUp } from '@phosphor-icons/react';
 import { applyUpdate, updateApplying, updateError, updateInfo } from '@/lib/stores/update';
 import { t } from '@/lib/stores/i18n';

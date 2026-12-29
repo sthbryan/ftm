@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { Popover } from '@zovaris/sephiro/popover';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { Popover } from '@sthlabs/sephiro-preact/popover';
 import {
   checkFoundry,
   checkingPorts,

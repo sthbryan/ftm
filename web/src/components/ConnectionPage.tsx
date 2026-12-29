@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { FieldMessage } from '@zovaris/sephiro/field-message';
-import { HoldButton } from '@zovaris/sephiro/hold-button';
-import { Input } from '@zovaris/sephiro/input';
-import { RadioGroup } from '@zovaris/sephiro/radio-group';
-import { Spinner } from '@zovaris/sephiro/spinner';
-import { Textarea } from '@zovaris/sephiro/textarea';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { FieldMessage } from '@sthlabs/sephiro-preact/field-message';
+import { HoldButton } from '@sthlabs/sephiro-preact/hold-button';
+import { Input } from '@sthlabs/sephiro-preact/input';
+import { RadioGroup } from '@sthlabs/sephiro-preact/radio-group';
+import { Spinner } from '@sthlabs/sephiro-preact/spinner';
+import { Textarea } from '@sthlabs/sephiro-preact/textarea';
 import { nextVariant } from '@/lib/engraving';
 import { checkFoundry, foundryPorts, worldOn, worldTitle } from '@/lib/stores/foundry';
 import { t } from '@/lib/stores/i18n';
@@ -176,7 +176,7 @@ function ConnectionForm({ editId }: { editId: string | null }) {
             maxLength={NAME_MAX}
             value={name}
             invalid={tried && nameMissing}
-            spellCheck={false}
+            spellcheck={false}
             autoComplete="off"
             placeholder={t('connection_name_label')}
             onInput={(event) => setName((event.target as HTMLTextAreaElement).value.replace(/\n/g, ' '))}

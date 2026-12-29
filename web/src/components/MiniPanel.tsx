@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { HoldButton } from '@zovaris/sephiro/hold-button';
+import { HoldButton } from '@sthlabs/sephiro-preact/hold-button';
 import { dragRegion } from '@/lib/desktop';
 import { momentOf } from '@/lib/ritual';
 import { useClock, useNow } from '@/lib/stores/clock';

@@ -15,39 +15,39 @@
  * heights) under :where(:root) and Sephiro's dark pair; the light sheet adds
  * its light variant. The preset sheets each carry both variants. Families set
  * colours only: the :root block below keeps ftm's fonts and radii. */
-@import "@zovaris/sephiro/css/theme-default.css";
-@import "@zovaris/sephiro/css/theme-light.css";
-@import "@zovaris/sephiro/css/theme-asterism.css";
-@import "@zovaris/sephiro/css/theme-curie.css";
-@import "@zovaris/sephiro/css/theme-fizza.css";
-@import "@zovaris/sephiro/css/theme-pulso.css";
-@import "@zovaris/sephiro/css/theme-tinta.css";
-@import "@zovaris/sephiro/css/theme-flexoki.css";
-@import "@zovaris/sephiro/css/theme-pizarra.css";
-@import "@zovaris/sephiro/css/theme-rose-pine.css";
-@import "@zovaris/sephiro/css/theme-orquidea.css";
+@import "@sthlabs/sephiro-preact/css/theme-default.css";
+@import "@sthlabs/sephiro-preact/css/theme-light.css";
+@import "@sthlabs/sephiro-preact/css/theme-asterism.css";
+@import "@sthlabs/sephiro-preact/css/theme-curie.css";
+@import "@sthlabs/sephiro-preact/css/theme-fizza.css";
+@import "@sthlabs/sephiro-preact/css/theme-pulso.css";
+@import "@sthlabs/sephiro-preact/css/theme-tinta.css";
+@import "@sthlabs/sephiro-preact/css/theme-flexoki.css";
+@import "@sthlabs/sephiro-preact/css/theme-pizarra.css";
+@import "@sthlabs/sephiro-preact/css/theme-rose-pine.css";
+@import "@sthlabs/sephiro-preact/css/theme-orquidea.css";
 
-@import "@zovaris/sephiro/css/spinner.css";
-@import "@zovaris/sephiro/css/select.css";
-@import "@zovaris/sephiro/css/popover.css";
-@import "@zovaris/sephiro/css/textarea.css";
-@import "@zovaris/sephiro/css/button.css";
-@import "@zovaris/sephiro/css/icon-button.css";
-@import "@zovaris/sephiro/css/card.css";
-@import "@zovaris/sephiro/css/input.css";
-@import "@zovaris/sephiro/css/toggle.css";
-@import "@zovaris/sephiro/css/hold-button.css";
-@import "@zovaris/sephiro/css/dialog.css";
-@import "@zovaris/sephiro/css/alert-dialog.css";
-@import "@zovaris/sephiro/css/notice.css";
-@import "@zovaris/sephiro/css/empty-state.css";
-@import "@zovaris/sephiro/css/terminal.css";
-@import "@zovaris/sephiro/css/segmented-control.css";
-@import "@zovaris/sephiro/css/toast.css";
-@import "@zovaris/sephiro/css/tooltip.css";
-@import "@zovaris/sephiro/css/link.css";
-@import "@zovaris/sephiro/css/radio-group.css";
-@import "@zovaris/sephiro/css/field-message.css";
+@import "@sthlabs/sephiro-preact/css/spinner.css";
+@import "@sthlabs/sephiro-preact/css/select.css";
+@import "@sthlabs/sephiro-preact/css/popover.css";
+@import "@sthlabs/sephiro-preact/css/textarea.css";
+@import "@sthlabs/sephiro-preact/css/button.css";
+@import "@sthlabs/sephiro-preact/css/icon-button.css";
+@import "@sthlabs/sephiro-preact/css/card.css";
+@import "@sthlabs/sephiro-preact/css/input.css";
+@import "@sthlabs/sephiro-preact/css/toggle.css";
+@import "@sthlabs/sephiro-preact/css/hold-button.css";
+@import "@sthlabs/sephiro-preact/css/dialog.css";
+@import "@sthlabs/sephiro-preact/css/alert-dialog.css";
+@import "@sthlabs/sephiro-preact/css/notice.css";
+@import "@sthlabs/sephiro-preact/css/empty-state.css";
+@import "@sthlabs/sephiro-preact/css/terminal.css";
+@import "@sthlabs/sephiro-preact/css/segmented-control.css";
+@import "@sthlabs/sephiro-preact/css/toast.css";
+@import "@sthlabs/sephiro-preact/css/tooltip.css";
+@import "@sthlabs/sephiro-preact/css/link.css";
+@import "@sthlabs/sephiro-preact/css/radio-group.css";
+@import "@sthlabs/sephiro-preact/css/field-message.css";
 
 
 /* Rosé Pine dawn: muted text on inputs and wells (#6f6a88 on #f2e9e1) is

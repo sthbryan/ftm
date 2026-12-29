@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Link } from '@zovaris/sephiro/link';
-import { Button } from '@zovaris/sephiro/button';
+import { Link } from '@sthlabs/sephiro-preact/link';
+import { Button } from '@sthlabs/sephiro-preact/button';
 import { t } from '@/lib/stores/i18n';
 import { cycleTheme } from '@/lib/stores/theme';
 import { revealTheme } from '@/lib/themeReveal';

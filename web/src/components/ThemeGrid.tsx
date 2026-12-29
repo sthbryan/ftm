@@ -1,5 +1,5 @@
-import { RadioGroup } from '@zovaris/sephiro/radio-group';
-import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
+import { RadioGroup } from '@sthlabs/sephiro-preact/radio-group';
+import { SegmentedControl } from '@sthlabs/sephiro-preact/segmented-control';
 import {
   FAMILIES,
   currentScheme,

@@ -1,4 +1,4 @@
-import { Button } from '@zovaris/sephiro/button';
+import { Button } from '@sthlabs/sephiro-preact/button';
 import { momentOf } from '@/lib/ritual';
 import { t } from '@/lib/stores/i18n';
 import { playersOf } from '@/lib/stores/players';

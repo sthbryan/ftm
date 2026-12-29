@@ -1,4 +1,4 @@
-import { springToast } from '@zovaris/sephiro/toast';
+import { springToast } from '@sthlabs/sephiro-preact/toast';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning' | 'alert';
 

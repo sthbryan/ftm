@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AlertDialog } from '@zovaris/sephiro/alert-dialog';
-import { Button } from '@zovaris/sephiro/button';
-import { Dialog } from '@zovaris/sephiro/dialog';
-import type { Renderable } from '@zovaris/sephiro';
+import { AlertDialog } from '@sthlabs/sephiro-preact/alert-dialog';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { Dialog } from '@sthlabs/sephiro-preact/dialog';
+import type { Renderable } from '@sthlabs/sephiro-preact';
 import { HOLE, HOLE_QR } from '@/lib/engraving';
 import { pipApi, statusApi } from '@/lib/api';
 import { expiryLevel, foundryCheck, momentOf, type Moment } from '@/lib/ritual';
