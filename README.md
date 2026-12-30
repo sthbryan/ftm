@@ -217,7 +217,7 @@ For the dashboard with hot reload against a running ftm:
 cd web && bun run dev
 ```
 
-The web UI is Preact with [Sephiro](https://github.com/Zovaris/Sephiro) components, [Phosphor](https://phosphoricons.com) icons and Cuelume sounds. API types are generated from the OpenAPI spec (`bun run gen:api`), and CI fails when they are out of date.
+The web UI is Preact with [Sephiro](https://github.com/sthbryan/Sephiro-Toolkit) components, [Phosphor](https://phosphoricons.com) icons and Cuelume sounds. API types are generated from the OpenAPI spec (`bun run gen:api`), and CI fails when they are out of date.
 
 ### Trying it without Foundry
 

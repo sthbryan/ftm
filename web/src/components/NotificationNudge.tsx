@@ -1,4 +1,4 @@
-import { Button } from '@zovaris/sephiro/button';
+import { Button } from '@sthlabs/sephiro-preact/button';
 import { Bell, X } from '@phosphor-icons/react';
 import { IconAction } from '@/components/IconAction';
 import {

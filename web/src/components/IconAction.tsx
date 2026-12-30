@@ -1,5 +1,5 @@
-import { IconButton, type IconButtonProps } from '@zovaris/sephiro/icon-button';
-import { Tooltip } from '@zovaris/sephiro/tooltip';
+import { IconButton, type IconButtonProps } from '@sthlabs/sephiro-preact/icon-button';
+import { Tooltip } from '@sthlabs/sephiro-preact/tooltip';
 
 /**
  * An icon-only button that says what it does: the label is the accessible name

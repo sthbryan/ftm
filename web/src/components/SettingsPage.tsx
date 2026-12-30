@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { HoldButton } from '@zovaris/sephiro/hold-button';
-import { SegmentedControl } from '@zovaris/sephiro/segmented-control';
-import { Select } from '@zovaris/sephiro/select';
-import { Spinner } from '@zovaris/sephiro/spinner';
-import { Toggle } from '@zovaris/sephiro/toggle';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { HoldButton } from '@sthlabs/sephiro-preact/hold-button';
+import { SegmentedControl } from '@sthlabs/sephiro-preact/segmented-control';
+import { Select } from '@sthlabs/sephiro-preact/select';
+import { Spinner } from '@sthlabs/sephiro-preact/spinner';
+import { Toggle } from '@sthlabs/sephiro-preact/toggle';
 import { statusApi } from '@/lib/api';
 import { MIN_RINGS } from '@/lib/engraving';
 import { useMomentFocus } from '@/lib/hooks/useMomentFocus';

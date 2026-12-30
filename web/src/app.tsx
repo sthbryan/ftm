@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { SpringToaster } from '@zovaris/sephiro/toast';
+import { SpringToaster } from '@sthlabs/sephiro-preact/toast';
 import { Shell } from '@/components/Shell';
 import { Dashboard } from '@/components/Dashboard';
 import { SettingsPage } from '@/components/SettingsPage';
@@ -10,7 +10,7 @@ import { fetchProviders } from '@/lib/stores/providers';
 import { loadSettings } from '@/lib/stores/settings';
 import { checkForUpdate } from '@/lib/stores/update';
 import { ConnectionPage } from '@/components/ConnectionPage';
-import { Spinner } from '@zovaris/sephiro/spinner';
+import { Spinner } from '@sthlabs/sephiro-preact/spinner';
 import { connectionRoute, route } from '@/router';
 
 export function App() {

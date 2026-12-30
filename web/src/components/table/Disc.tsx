@@ -1,5 +1,5 @@
 import type { ComponentChildren, ComponentProps } from 'preact';
-import { Button } from '@zovaris/sephiro/button';
+import { Button } from '@sthlabs/sephiro-preact/button';
 import { Engraving } from './Engraving';
 
 type Rings = Omit<ComponentProps<typeof Engraving>, 'plate'>;

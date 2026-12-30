@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
-import { Button } from '@zovaris/sephiro/button';
-import { EmptyState } from '@zovaris/sephiro/empty-state';
-import { Spinner } from '@zovaris/sephiro/spinner';
+import { Button } from '@sthlabs/sephiro-preact/button';
+import { EmptyState } from '@sthlabs/sephiro-preact/empty-state';
+import { Spinner } from '@sthlabs/sephiro-preact/spinner';
 import { momentOf, tableOnStage } from '@/lib/ritual';
 import { t } from '@/lib/stores/i18n';
 import { playersOf } from '@/lib/stores/players';

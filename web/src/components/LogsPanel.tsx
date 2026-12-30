@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Terminal, type TerminalLine } from '@zovaris/sephiro/terminal';
+import { Terminal, type TerminalLine } from '@sthlabs/sephiro-preact/terminal';
 import { logsApi } from '@/lib/api';
 import { t } from '@/lib/stores/i18n';
 import { formatLogs } from '@/lib/utils/logs';
